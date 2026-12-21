@@ -6,12 +6,16 @@ import re
 
 CITATION = re.compile(r"\[\d+\]")
 BOLD = re.compile(r"\*\*(.+?)\*\*")
-QUOTE_PREFIX = re.compile(r"^>\s?", re.MULTILINE)
+SOURCE_BLOCK = re.compile(r"\n[ \t]*---[ \t]*\n[\s\S]*\Z")
+BLOCKQUOTE = re.compile(r"^>.*(?:\n|$)", re.MULTILINE)
+SPACE_BEFORE_PUNCT = re.compile(r"\s+([.,;:!?])")
 
 
 def normalize_answer(answer: str) -> str:
-    text = QUOTE_PREFIX.sub("", answer or "")
+    text = SOURCE_BLOCK.sub("", answer or "")
+    text = BLOCKQUOTE.sub("", text)
     text = CITATION.sub("", text)
     text = BOLD.sub(r"\1", text)
     text = text.replace("*", "")
+    text = SPACE_BEFORE_PUNCT.sub(r"\1", text)
     return " ".join(text.split()).strip()

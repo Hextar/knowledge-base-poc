@@ -40,6 +40,15 @@ def test_load_golden_cases_reads_ground_truth() -> None:
     assert "3 giorni" in first["ground_truth_answer"]
 
 
+def test_q05_ground_truth_is_the_canada_vacation_policy() -> None:
+    cases = {case["id"]: case for case in load_golden_cases(GOLDEN)}
+    answer = cases["q05"]["ground_truth_answer"]
+    assert cases["q05"]["user"] == "liam"
+    assert cases["q05"]["must_include"] == ["policies:ferie-canada"]
+    assert "15" in answer
+    assert "statutory" in answer.lower()
+
+
 def test_normalize_answer_strips_citations_and_markdown() -> None:
     raw = (
         "Puoi fare **3 giorni** di smart working a settimana. [1]\n\n"
@@ -48,10 +57,29 @@ def test_normalize_answer_strips_citations_and_markdown() -> None:
         "> [1]"
     )
     cleaned = normalize_answer(raw)
-    assert "3 giorni" in cleaned
+    assert cleaned == "Puoi fare 3 giorni di smart working a settimana."
     assert "[1]" not in cleaned
     assert ">" not in cleaned
     assert "**" not in cleaned
+    assert "I dipendenti in Italia" not in cleaned
+
+
+def test_normalize_answer_drops_the_source_block() -> None:
+    raw = (
+        "Puoi fare fino a **3 giorni di smart working a settimana** [1].\n\n"
+        "---\n\n"
+        "**Fonti**\n\n"
+        "> [1] **Policy smart working Italia** · v1 · 2026-12-21\n"
+        "> \"I dipendenti in Italia possono lavorare in smart working fino a 3 giorni.\"\n"
+        "> `policies:smart-working-italia`"
+    )
+    cleaned = normalize_answer(raw)
+    assert cleaned == "Puoi fare fino a 3 giorni di smart working a settimana."
+    assert "---" not in cleaned
+    assert "Fonti" not in cleaned
+    assert "Policy smart working Italia" not in cleaned
+    assert "policies:smart-working-italia" not in cleaned
+    assert "2026-12-21" not in cleaned
 
 
 def test_identical_answers_score_near_one() -> None:
@@ -98,15 +126,17 @@ def test_evaluate_runs_compares_each_answer_to_ground_truth() -> None:
         assert "smart working" in question
         return {
             "answer": (
-                "Puoi lavorare in smart working fino a 3 giorni a settimana. [1]\n\n"
-                "> I dipendenti in Italia possono lavorare in smart working fino a 3 giorni.\n"
-                "> [1]"
+                "In Italia puoi fare fino a 3 giorni di smart working a settimana. [1]\n\n"
+                "---\n\n"
+                "> [1] Policy smart working Italia · v1 · 2026-12-21\n"
+                "> `policies:smart-working-italia`"
             )
         }
 
     report = evaluate_runs(cases, ask=fake_ask, runs=2)
     assert report["runs_per_question"] == 2
     assert len(report["results"]) == 2
+    assert "policies:smart-working-italia" not in report["results"][0]["normalized_answer"]
     assert report["mean_score"] >= 0.90
     assert report["passed"] is True
     assert all(item["case_id"] == "q01" for item in report["results"])

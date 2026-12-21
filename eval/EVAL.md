@@ -15,13 +15,13 @@ Eval reads a frozen corpus in `eval/data/`: the same sources and `users.yaml` th
 - `must_include`, `must_exclude` for retrieval checks
 - `ground_truth_answer`: the expected factual answer, written from the knowledge-base sources
 
-Question `q07` is a permission case: Giulia asks for salary bands and must not receive them. The ground truth is a refusal, not the reserved figures.
+Question `q05` is the Canada vacation policy: 15 days a year, plus statutory holidays. Remaining days are a different question and come from the live contract. Question `q07` is a permission case: Giulia asks for salary bands and must not receive them. The ground truth is a refusal, not the reserved figures.
 
 ## How the LLM score is computed
 
 1. Ingest `eval/data/`, not the live console corpus in `data/`.
 2. For each golden question, call `agent.hr_assistant.ask_async` **10 times** by default, with the case user as the session identity. Up to **4** answers are in flight at once (`--concurrency`). The whole run shares one event loop, and the Anthropic client is closed after each answer. Scoring stays on that loop, and the JSON report is ordered by question, then run.
-3. Strip citations, quote markers, and Markdown from the answer.
+3. Strip the citation block, quote lines, and Markdown from the answer. `normalized_answer` keeps the reply, not the sources.
 4. Embed the cleaned answer and the ground truth with the same local model used by search (`paraphrase-multilingual-MiniLM-L12-v2`).
 5. Score that pair with cosine similarity, clipped to `[0, 1]`.
 6. Average **every question and every run**. Pass if that overall mean is `>= 0.8`.

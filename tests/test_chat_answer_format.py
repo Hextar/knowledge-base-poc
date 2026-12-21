@@ -104,6 +104,7 @@ def test_chat_renders_markdown_answers_and_clickable_sources() -> None:
     assert "split_cited_display" in source
     assert "st.button" in source
     assert 'f"[{number}]"' in source or "f'[{number}]'" in source
+    assert "st.dialog" in source
     assert "Fonti" not in source
     assert "source_card_label" not in source
     assert "st.html(render_source_cards" not in source

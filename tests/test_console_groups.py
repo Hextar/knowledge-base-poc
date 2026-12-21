@@ -15,6 +15,7 @@ def test_console_edits_groups_directly_instead_of_sara_checkbox() -> None:
     assert "Sara appartiene al gruppo hr" not in source
     assert "data_editor" in source
     assert "gruppi" in source
+    assert "country_label" in source
 
 
 def test_saving_groups_updates_users_yaml_and_takes_effect(kb_env: Path) -> None:

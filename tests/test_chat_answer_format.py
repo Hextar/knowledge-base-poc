@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from agent.hr_assistant import ask
 from app.chat_format import format_updated_at, quote_passage, render_source_cards
 
 def test_quote_passage_drops_the_faq_question_heading() -> None:
@@ -36,3 +39,19 @@ def test_source_cards_show_title_version_and_time() -> None:
     assert "21 dicembre 2026, 11:59" in html
     assert "2026-12-21T11:59:20+00:00" not in html
     assert "[1]" in html
+
+
+def test_assistant_answers_directly_and_quotes_the_source(
+    kb_env: Path, monkeypatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    question = "Quanti giorni di smart working posso fare in Italia?"
+    result = ask("giulia", question)
+    answer = result["answer"]
+    assert result["sources"]
+    assert "3 giorni" in answer
+    assert not answer.lstrip().startswith(question)
+    assert ">" in answer
+    top = result["sources"][0]
+    assert top["title"] in answer
+    assert f"versione {top['version']}" in answer or f"v{top['version']}" in answer

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from app.chat_preview import load_source_preview
 from kb.authz import set_session_user
+from tests.employee_fixtures import write_employees
 
 ROOT = Path(__file__).resolve().parent.parent
 CHAT = ROOT / "app" / "chat.py"
@@ -37,6 +38,19 @@ def test_preview_fail_closed_for_permissions_and_region(kb_env: Path) -> None:
     italy_for_liam = load_source_preview("liam", "policies:smart-working-italia")
     assert italy_for_liam["document"] is None
     assert italy_for_liam["denied"] is True
+
+
+def test_preview_shows_own_live_contract_and_hides_others(kb_env: Path) -> None:
+    write_employees(kb_env)
+    own = load_source_preview("giulia", "employees:giulia")
+    assert own["document"] is not None
+    assert "12" in own["document"]["content"]
+    other = load_source_preview("giulia", "employees:liam")
+    assert other["document"] is None
+    assert other["denied"] is True
+    hr = load_source_preview("sara", "employees:liam")
+    assert hr["document"] is not None
+    assert "8" in hr["document"]["content"]
 
 
 def test_preview_fail_closed_without_identity(kb_env: Path) -> None:

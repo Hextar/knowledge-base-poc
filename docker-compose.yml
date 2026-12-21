@@ -1,6 +1,7 @@
 services:
   worker:
     build: .
+    restart: unless-stopped
     command: ["uv", "run", "python", "-m", "kb.worker"]
     volumes:
       - ./data:/app/data

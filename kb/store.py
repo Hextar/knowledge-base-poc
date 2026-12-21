@@ -100,7 +100,9 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
     conn = sqlite3.connect(db, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA busy_timeout = 30000")
+    # DELETE is required: WAL is unsafe on the Docker Desktop bind mount used by compose.
+    conn.execute("PRAGMA journal_mode = DELETE")
     return conn
 
 

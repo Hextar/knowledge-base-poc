@@ -49,26 +49,33 @@ def ingest_once(reconcile: bool = False, confirm_mass_delete: bool = False) -> N
         process_pending()
 
 
-def _consume_flag(path) -> bool:
-    if path.exists():
-        path.unlink()
-        return True
-    return False
+def run_cycle(last_reconcile: float) -> float:
+    confirm_path = confirm_deletes_path()
+    request_path = reconcile_request_path()
+    confirm = confirm_path.exists()
+    requested = request_path.exists()
+    poll_sources()
+    process_pending()
+    now = time.time()
+    if requested or confirm or (now - last_reconcile) >= RECONCILE_SECONDS:
+        reconcile_all(confirm_mass_delete=confirm)
+        process_pending()
+        last_reconcile = now
+    if confirm:
+        confirm_path.unlink(missing_ok=True)
+    if requested:
+        request_path.unlink(missing_ok=True)
+    return last_reconcile
 
 
 def run_forever() -> None:
     init_db()
     last_reconcile = 0.0
     while True:
-        confirm = _consume_flag(confirm_deletes_path())
-        requested = _consume_flag(reconcile_request_path())
-        poll_sources()
-        process_pending()
-        now = time.time()
-        if requested or confirm or (now - last_reconcile) >= RECONCILE_SECONDS:
-            reconcile_all(confirm_mass_delete=confirm)
-            process_pending()
-            last_reconcile = now
+        try:
+            last_reconcile = run_cycle(last_reconcile)
+        except Exception as exc:
+            print(f"worker cycle failed: {exc}", flush=True)
         time.sleep(POLL_SECONDS)
 
 

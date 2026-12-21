@@ -211,8 +211,9 @@ st.markdown(
 
 from agent.hr_assistant import ask
 from app.chat_avatars import assistant_avatar, avatar_for_user
-from app.chat_format import split_cited_display
+from app.chat_format import format_updated_at, split_cited_display
 from app.chat_identity import identity_option_label
+from app.chat_preview import load_source_preview
 from app.chat_tools import outline_tool_call, render_tool_outline
 from kb.authz import load_users
 from kb.store import init_db
@@ -272,6 +273,25 @@ if st.session_state.get("session_user") != selected:
 if "messages" not in st.session_state:
     st.session_state["messages"] = []
 
+
+@st.dialog("Fonte", width="large", dismissible=True)
+def show_source_preview(doc_id: str, cited_version: object = None) -> None:
+    preview = load_source_preview(str(st.session_state.get("session_user") or selected), doc_id)
+    document = preview.get("document")
+    if not document:
+        st.write("Non puoi aprire questa fonte.")
+        return
+    updated = format_updated_at(str(document.get("updated_at") or ""))
+    title = str(document.get("title") or "Documento")
+    meta = f"{title} · versione {document.get('version')} · sola lettura"
+    if updated:
+        meta = f"{meta} · {updated}"
+    st.caption(meta)
+    if cited_version not in (None, "") and int(document.get("version") or 0) != int(cited_version):
+        st.info("La versione corrente è diversa da quella citata nella risposta.")
+    st.markdown(str(document.get("content") or ""))
+
+
 for message_index, message in enumerate(st.session_state["messages"]):
     if message["role"] == "assistant":
         bubble = st.chat_message("assistant", avatar=assistant_avatar())
@@ -293,12 +313,15 @@ for message_index, message in enumerate(st.session_state["messages"]):
                         for index, source in enumerate(sources, start=1)
                     }
                     for number in numbers or list(source_by_number):
-                        st.button(
+                        source = source_by_number.get(number) or {}
+                        doc_id = str(source.get("doc_id") or "")
+                        if st.button(
                             f"[{number}]",
                             key=f"cite-{message_index}-{number}",
                             type="secondary",
                             icon=":material/open_in_new:",
-                        )
+                        ):
+                            show_source_preview(doc_id, source.get("version"))
         else:
             st.markdown(content)
         if message["role"] == "assistant":

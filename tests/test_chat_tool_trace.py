@@ -120,7 +120,7 @@ def test_chat_shows_tools_inside_each_assistant_message() -> None:
     assert ".trace-info:hover .trace-tip" in source
     assert ".trace-info:focus .trace-tip" in source
     # The global panel after the conversation is gone: the expander lives in the message loop.
-    message_loop = source.split("for message in st.session_state", 1)[1]
+    message_loop = source.split("for message_index, message in enumerate(st.session_state", 1)[1]
     after_loop = message_loop.split("question = st.chat_input", 1)[1]
     assert 'st.expander("Dietro le quinte"' not in after_loop
     assert 'st.expander("Dietro le quinte"' in message_loop.split("question = st.chat_input", 1)[0]

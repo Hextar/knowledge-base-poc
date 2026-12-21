@@ -47,45 +47,33 @@ st.markdown(
         line-height: 1.55;
         color: #1d2a27;
       }
-      [data-testid="stChatMessage"] blockquote {
+      [class*="st-key-extract-"] {
         margin: 0.85rem 0 0.4rem;
-        padding: 0.75rem 0.95rem;
+        padding: 0.75rem 0.95rem 0.55rem;
         border-left: 4px solid #1d4a42;
         background: #f3efe4;
         border-radius: 0 12px 12px 0;
         color: #31443f;
       }
-      [data-testid="stChatMessage"] blockquote p {
+      [class*="st-key-extract-"] p {
         margin: 0;
         font-family: Georgia, serif;
         font-size: 0.98rem;
+        color: #31443f;
       }
-      .source-list { margin-top: 0.9rem; }
-      .source-heading {
-        font-family: Georgia, serif;
-        font-weight: 700;
-        color: #1d4a42;
-        margin-bottom: 0.45rem;
+      [class*="st-key-cite-"] {
+        margin-top: 0.45rem;
       }
-      .source-card {
-        display: flex;
-        gap: 0.7rem;
-        align-items: flex-start;
-        background: #f7f1e6;
-        border: 1px solid #e4d8c4;
-        border-radius: 12px;
-        padding: 0.55rem 0.75rem;
-        margin-bottom: 0.4rem;
-      }
-      .source-index {
-        color: #1d4a42;
-        font-weight: 700;
-        min-width: 1.6rem;
-      }
-      .source-meta {
-        color: #5d6d68;
-        font-size: 0.86rem;
-        margin-top: 0.1rem;
+      [class*="st-key-cite-"] button {
+        min-height: 1.85rem !important;
+        padding: 0.15rem 0.65rem !important;
+        background: #fffaf3 !important;
+        border: 1px solid #1d4a42 !important;
+        border-radius: 999px !important;
+        color: #1d4a42 !important;
+        font-weight: 700 !important;
+        box-shadow: none !important;
+        cursor: pointer !important;
       }
       .trace-outline {
         color: #1d2a27;
@@ -216,7 +204,7 @@ st.markdown(
 
 from agent.hr_assistant import ask
 from app.chat_avatars import assistant_avatar, avatar_for_user
-from app.chat_format import render_source_cards
+from app.chat_format import split_cited_display
 from app.chat_identity import identity_option_label
 from app.chat_tools import outline_tool_call, render_tool_outline
 from kb.authz import load_users
@@ -277,15 +265,35 @@ if st.session_state.get("session_user") != selected:
 if "messages" not in st.session_state:
     st.session_state["messages"] = []
 
-for message in st.session_state["messages"]:
+for message_index, message in enumerate(st.session_state["messages"]):
     if message["role"] == "assistant":
         bubble = st.chat_message("assistant", avatar=assistant_avatar())
     else:
         bubble = st.chat_message("user", avatar=avatar_for_user(selected))
     with bubble:
-        st.markdown(message["content"])
-        if message.get("sources"):
-            st.html(render_source_cards(message["sources"]))
+        content = message["content"]
+        sources = list(message.get("sources") or [])
+        if message["role"] == "assistant":
+            lead, quote, numbers = split_cited_display(content)
+            if lead:
+                st.markdown(lead)
+            if quote or sources:
+                with st.container(key=f"extract-{message_index}"):
+                    if quote:
+                        st.markdown(quote)
+                    source_by_number = {
+                        int(source.get("n") or index): source
+                        for index, source in enumerate(sources, start=1)
+                    }
+                    for number in numbers or list(source_by_number):
+                        st.button(
+                            f"[{number}]",
+                            key=f"cite-{message_index}-{number}",
+                            type="secondary",
+                            icon=":material/open_in_new:",
+                        )
+        else:
+            st.markdown(content)
         if message["role"] == "assistant":
             with st.expander("Dietro le quinte", expanded=False):
                 trace = message.get("tool_trace") or []

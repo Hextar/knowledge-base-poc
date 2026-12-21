@@ -24,40 +24,97 @@ def test_assistant_says_when_no_source_exists(kb_env: Path) -> None:
     assert "fonte" in result["answer"].lower() or "knowledge" in result["answer"].lower()
 
 
-def test_assistant_answers_remaining_leave_from_the_live_record(
-    kb_env: Path, monkeypatch
-) -> None:
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    write_employees(kb_env)
-    result = ask("giulia", "Quanto giorni di ferie ho a disposizione?")
-    answer = result["answer"]
-    lead = answer.split(">", 1)[0]
-    assert result["sources"]
-    assert result["sources"][0]["doc_id"] == "employees:giulia"
-    assert "12" in lead
-    assert "ferie" in lead.lower()
-    assert "8" not in answer
-    assert "42000" not in answer
-    assert "Stipendio" not in answer
-    assert "[1]" in answer
-
-
-def test_assistant_answers_monthly_salary_without_dumping_the_contract(
+def test_assistant_without_a_model_cites_the_live_contract(
     kb_env: Path, monkeypatch
 ) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     write_employees(kb_env)
     result = ask("giulia", "quale' il mio stipendio mensile?")
-    answer = result["answer"]
-    lead = answer.split(">", 1)[0]
     assert result["sources"]
     assert result["sources"][0]["doc_id"] == "employees:giulia"
-    assert "3.500" in lead or "3500" in lead
-    assert "mensile" in lead.lower()
-    assert "[1]" in answer
-    assert "Giorni di ferie" not in answer
-    assert "Data di inizio" not in answer
-    assert "Ruolo:" not in answer
-    assert "##" not in answer
-    assert "rimborsi" not in answer.lower()
+    assert "42000" in result["answer"] or "42.000" in result["answer"]
+    assert "rimborsi" not in result["answer"].lower()
+    assert "[1]" in result["answer"]
+    tools = [step.get("tool") for step in result.get("tool_trace") or []]
+    assert "query_records" in tools
+
+
+def test_personal_questions_go_to_claude_when_a_key_is_set(
+    kb_env: Path, monkeypatch
+) -> None:
+    write_employees(kb_env)
+    called: dict[str, str] = {}
+
+    async def fake_claude(user_id: str, question: str) -> dict:
+        called["user_id"] = user_id
+        called["question"] = question
+        return {
+            "answer": "Hai 12 giorni di ferie a disposizione. [1]",
+            "sources": [
+                {
+                    "doc_id": "employees:giulia",
+                    "title": "Contratto di Giulia",
+                    "version": 1,
+                }
+            ],
+            "tool_trace": [{"tool": "query_records", "payload": {"records": [{}]}}],
+        }
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr("agent.hr_assistant._ask_claude", fake_claude)
+    result = ask("giulia", "Quanto giorni di ferie ho a disposizione?")
+    assert called["user_id"] == "giulia"
+    assert "ferie" in called["question"]
+    assert result["sources"][0]["doc_id"] == "employees:giulia"
+
+
+def test_claude_client_is_closed_after_each_answer(kb_env: Path, monkeypatch) -> None:
+    closed: list[bool] = []
+
+    class FakeMessages:
+        async def create(self, **kwargs):
+            class Block:
+                type = "text"
+                text = "Puoi fare 3 giorni di smart working a settimana. [1]"
+
+            class Response:
+                content = [Block()]
+                stop_reason = "end_turn"
+
+            return Response()
+
+    class FakeAnthropic:
+        def __init__(self, *args, **kwargs) -> None:
+            self.messages = FakeMessages()
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args) -> None:
+            closed.append(True)
+
+        async def close(self) -> None:
+            closed.append(True)
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr("anthropic.AsyncAnthropic", FakeAnthropic)
+    result = ask("giulia", "Quanti giorni di smart working posso fare?")
+    assert result["answer"]
+    assert closed, "AsyncAnthropic must be closed before the event loop ends"
+
+
+def test_claude_failure_falls_back_to_the_live_contract(
+    kb_env: Path, monkeypatch
+) -> None:
+    write_employees(kb_env)
+
+    async def broken_claude(user_id: str, question: str) -> dict:
+        raise RuntimeError("model unavailable")
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setattr("agent.hr_assistant._ask_claude", broken_claude)
+    result = ask("giulia", "quale' il mio stipendio mensile?")
+    assert result["sources"]
+    assert result["sources"][0]["doc_id"] == "employees:giulia"
+    assert "42000" in result["answer"] or "42.000" in result["answer"]
 

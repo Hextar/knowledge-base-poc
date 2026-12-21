@@ -10,14 +10,14 @@ from typing import Any
 
 from mcp import Client, StdioServerParameters
 
-from app.chat_format import format_cited_answer, strip_echoed_question
+from app.chat_format import compact_source_attribution, format_cited_answer, strip_echoed_question
 
 SYSTEM_PROMPT = """Sei l'assistente HR. Usi solo i tool MCP.
 Rispondi nella lingua della domanda.
 Non ripetere la domanda dell'utente: rispondi in modo diretto.
 Usa Markdown: grassetto per i fatti chiave.
 Dopo la risposta, cita il passaggio della fonte in un blocco Markdown che inizia con >.
-Cita ogni affermazione con [n], titolo e versione del documento.
+Cita ogni affermazione con [n]. Titolo, versione e ora stanno nelle fonti numerate.
 Se i tool non trovano una fonte, dillo: non rispondere a memoria.
 Non chiedere né inventare l'identità dell'utente.
 Mostra solo le fonti che hai davvero usato.
@@ -192,11 +192,7 @@ def _ensure_quoted_citations(answer: str, sources: list[dict[str, Any]]) -> str:
     missing = []
     for index, source in enumerate(sources, start=1):
         number = int(source.get("n") or index)
-        title = str(source.get("title") or "")
-        version = source.get("version")
-        has_title = title and title in quoted
-        has_version = f"versione {version}" in quoted or f"v{version}" in quoted
-        if f"[{number}]" not in quoted or not has_title or not has_version:
+        if f"[{number}]" not in quoted:
             missing.append((number, source))
     if ">" not in quoted or missing:
         blocks = [quoted.rstrip()]
@@ -208,9 +204,7 @@ def _ensure_quoted_citations(answer: str, sources: list[dict[str, Any]]) -> str:
             if excerpt:
                 blocks.append(format_cited_answer(excerpt, source, number).split("\n\n", 1)[-1])
             else:
-                title = str(source.get("title") or "")
-                version = source.get("version") or ""
-                blocks.append(f"> — *{title}* · versione {version} [{number}]")
+                blocks.append(f"> [{number}]")
         quoted = "\n\n".join(block for block in blocks if block)
     return quoted
 
@@ -220,7 +214,9 @@ async def ask_async(user_id: str, question: str) -> dict[str, Any]:
         result = await _ask_claude(user_id, question)
     else:
         result = await _ask_mcp_only(user_id, question)
-    result["answer"] = strip_echoed_question(str(result.get("answer") or ""), question)
+    result["answer"] = compact_source_attribution(
+        strip_echoed_question(str(result.get("answer") or ""), question)
+    )
     return result
 
 

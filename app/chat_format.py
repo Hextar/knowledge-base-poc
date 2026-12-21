@@ -22,6 +22,10 @@ MONTHS_IT = (
     "dicembre",
 )
 SENTENCE = re.compile(r"(.+?[.!?])(?:\s|$)")
+ATTRIBUTION = re.compile(
+    r"^(?P<prefix>>\s*)?(?:—|-)\s*\*?[^*\n]+?\*?\s*·\s*versione\s+\S+\s*\[(?P<n>\d+)\]\s*$"
+)
+CITATION_LINE = re.compile(r"^(?:>\s*)?\[(\d+)\]\s*$")
 
 
 def quote_passage(text: str, title: str = "", section: str = "") -> str:
@@ -45,14 +49,19 @@ def format_cited_answer(text: str, citation: dict[str, Any], index: int = 1) -> 
     )
     lead = _lead_sentence(passage)
     quote = "\n".join(f"> {line}" if line.strip() else ">" for line in passage.splitlines())
-    title = str(citation.get("title") or "")
-    version = citation.get("version") or ""
-    return (
-        f"{lead}\n\n"
-        f"{quote}\n"
-        f">\n"
-        f"> — *{title}* · versione {version} [{index}]"
-    )
+    return f"{lead}\n\n{quote}\n>\n> [{index}]"
+
+
+def compact_source_attribution(answer: str) -> str:
+    lines = []
+    for line in (answer or "").splitlines():
+        match = ATTRIBUTION.match(line.strip())
+        if match:
+            prefix = match.group("prefix") or ""
+            lines.append(f"{prefix}[{match.group('n')}]")
+            continue
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def strip_echoed_question(answer: str, question: str) -> str:
@@ -85,6 +94,38 @@ def format_updated_at(value: str) -> str:
         return raw
     month = MONTHS_IT[parsed.month - 1]
     return f"{parsed.day} {month} {parsed.year}, {parsed.strftime('%H:%M')}"
+
+
+def citation_help(source: dict[str, Any]) -> str:
+    title = str(source.get("title") or "Documento")
+    version = source.get("version") or ""
+    updated = format_updated_at(str(source.get("updated_at") or ""))
+    meta = f"versione {version}"
+    if updated:
+        meta = f"{meta} · {updated}"
+    return f"{title} · {meta}"
+
+
+def split_cited_display(answer: str) -> tuple[str, str, list[int]]:
+    lead: list[str] = []
+    quote: list[str] = []
+    numbers: list[int] = []
+    for line in compact_source_attribution(answer).splitlines():
+        stripped = line.strip()
+        citation = CITATION_LINE.match(stripped)
+        if citation:
+            numbers.append(int(citation.group(1)))
+            continue
+        if stripped.startswith(">"):
+            quote.append(re.sub(r"^>\s?", "", stripped))
+            continue
+        if quote:
+            quote.append(stripped)
+        else:
+            lead.append(line)
+    while quote and not quote[-1].strip():
+        quote.pop()
+    return "\n".join(lead).strip(), "\n".join(quote).strip(), numbers
 
 
 def render_source_cards(sources: list[dict[str, Any]]) -> str:

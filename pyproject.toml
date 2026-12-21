@@ -1,0 +1,26 @@
+[project]
+name = "knowledge-base-poc"
+version = "0.1.0"
+description = "POC: HR assistant over a permissioned knowledge base"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "lancedb",
+    "fastembed",
+    "streamlit",
+    "python-frontmatter",
+    "mcp",
+    "anthropic",
+    "pyyaml",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.uv]
+package = false

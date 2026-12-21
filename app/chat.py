@@ -41,6 +41,24 @@ st.markdown(
       [data-testid="stImage"] img {
         border-radius: 50%;
       }
+      [data-testid="stChatMessage"] p {
+        font-size: 1.02rem;
+        line-height: 1.55;
+        color: #1d2a27;
+      }
+      [data-testid="stChatMessage"] blockquote {
+        margin: 0.85rem 0 0.4rem;
+        padding: 0.75rem 0.95rem;
+        border-left: 4px solid #1d4a42;
+        background: #f3efe4;
+        border-radius: 0 12px 12px 0;
+        color: #31443f;
+      }
+      [data-testid="stChatMessage"] blockquote p {
+        margin: 0;
+        font-family: Georgia, serif;
+        font-size: 0.98rem;
+      }
       header[data-testid="stHeader"] { display: none; }
       .stApp { padding-top: 0; }
       .stMainBlockContainer { padding: 2rem; }
@@ -123,7 +141,7 @@ for message in st.session_state["messages"]:
     else:
         bubble = st.chat_message("user", avatar=avatar_for_user(selected))
     with bubble:
-        st.write(message["content"])
+        st.markdown(message["content"])
         if message.get("sources"):
             st.markdown("**Fonti**")
             for index, source in enumerate(message["sources"], start=1):

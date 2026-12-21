@@ -59,6 +59,33 @@ st.markdown(
         font-family: Georgia, serif;
         font-size: 0.98rem;
       }
+      .source-list { margin-top: 0.9rem; }
+      .source-heading {
+        font-family: Georgia, serif;
+        font-weight: 700;
+        color: #1d4a42;
+        margin-bottom: 0.45rem;
+      }
+      .source-card {
+        display: flex;
+        gap: 0.7rem;
+        align-items: flex-start;
+        background: #f7f1e6;
+        border: 1px solid #e4d8c4;
+        border-radius: 12px;
+        padding: 0.55rem 0.75rem;
+        margin-bottom: 0.4rem;
+      }
+      .source-index {
+        color: #1d4a42;
+        font-weight: 700;
+        min-width: 1.6rem;
+      }
+      .source-meta {
+        color: #5d6d68;
+        font-size: 0.86rem;
+        margin-top: 0.1rem;
+      }
       header[data-testid="stHeader"] { display: none; }
       .stApp { padding-top: 0; }
       .stMainBlockContainer { padding: 2rem; }
@@ -84,6 +111,7 @@ st.markdown(
 
 from agent.hr_assistant import ask
 from app.chat_avatars import assistant_avatar, avatar_for_user
+from app.chat_format import render_source_cards
 from app.chat_tools import summarize_tool_call
 from kb.authz import load_users
 from kb.store import init_db
@@ -143,12 +171,7 @@ for message in st.session_state["messages"]:
     with bubble:
         st.markdown(message["content"])
         if message.get("sources"):
-            st.markdown("**Fonti**")
-            for index, source in enumerate(message["sources"], start=1):
-                st.write(
-                    f"[{index}] {source.get('title')} · versione {source.get('version')} · "
-                    f"{source.get('updated_at') or ''}"
-                )
+            st.html(render_source_cards(message["sources"]))
         if message["role"] == "assistant":
             with st.expander("Dietro le quinte", expanded=False):
                 trace = message.get("tool_trace") or []

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from kb.authz import User
+
+ROOT = Path(__file__).resolve().parent.parent
+CHAT = ROOT / "app" / "chat.py"
 
 GIULIA = User("giulia", "Giulia", "dipendente", "IT", "EU", ("employees",))
 LIAM = User("liam", "Liam", "dipendente", "CA", "CA", ("employees",))
@@ -50,3 +55,17 @@ def test_identity_label_uses_a_flag_and_permission_chips() -> None:
     assert "(IT, employees)" not in giulia
     assert "IT" not in giulia
     assert "CA" not in liam
+
+
+def test_chat_frontend_shows_only_the_current_user() -> None:
+    source = CHAT.read_text(encoding="utf-8")
+    assert "identity_option_label" in source
+    assert "st.pills" not in source
+    assert "user.country, {', '.join(user.groups)}" not in source
+
+
+def test_chat_frontend_switches_user_from_a_dropdown() -> None:
+    source = CHAT.read_text(encoding="utf-8")
+    assert "st.popover" in source
+    assert "Cambia utente" in source
+    assert "switch-user-" in source

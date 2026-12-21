@@ -1,10 +1,11 @@
 # HR knowledge base POC
 
-Proof of concept: an HR chatbot that answers from a permissioned knowledge base. Two fake sources (Markdown policies and a JSON FAQ export) are ingested into one canonical model, searched through MCP tools, and kept up to date by polling and a reconciler.
+Proof of concept: an HR chatbot that answers from a permissioned knowledge base. Two fake sources (Markdown policies and a JSON FAQ export) are ingested into one canonical model, searched through MCP tools, and kept up to date by polling and a reconciler. Employee contracts live in `data/sources/employees.json` and are read live: salary and remaining leave are never copied into the index.
 
 ## What it shows
 
 - Distributed sources become the same canonical document.
+- Personal contract values (salary, remaining leave) are read live from the HR source.
 - Chunks carry scope, region, validity, version, and groups.
 - Agents use four MCP tools; identity is fixed by the session.
 - Permissions and region are checked before search and again on every result.
@@ -45,14 +46,17 @@ The worker polls every 10 seconds and reconciles every minute. In the console, *
 5. Console: edit the Italian leave policy → version 2, chat changes, history shows two versions.
 6. Console: delete a FAQ and run reconciliation → tombstone, FAQ disappears.
 7. Console: delete almost every policy → the source pauses and documents stay until confirmed.
+8. Chat as Giulia: remaining leave days → live contract record, not another employee's balance.
+9. Chat as Sara: another employee's salary → visible to HR; Giulia cannot see it.
 
 ## Layout
 
 - `data/sources/` and `data/users.yaml`: fake company systems
+- `data/sources/employees.json`: live HR contracts (`id`, role, country, region, contract type, start date, salary, leave entitlement, leave available). The author writes this file.
 - `kb/connectors/`: polling connectors and reconciler
 - `kb/pipeline/`: canonical transform, chunking, embeddings, publication
 - `kb/store.py`, `kb/search.py`, `kb/authz.py`: SQLite, LanceDB, permissions
-- `kb/mcp_server.py`: four tools
+- `kb/mcp_server.py`: search tools plus live `query_records`
 - `agent/hr_assistant.py`: assistant
 - `app/chat.py`: employee chat frontend on port 8501
 - `app/console.py`: admin source console on port 8502

@@ -13,3 +13,10 @@ def test_identity_avatar_column_is_only_as_wide_as_the_avatar() -> None:
     assert 'key="identity-row"' in source
     assert "st-key-identity-row" in source
     assert "flex: 0 0 56px" in source
+
+
+def test_identity_label_is_vertically_centered_with_the_avatar() -> None:
+    source = CHAT.read_text(encoding="utf-8")
+    assert "min-height: 56px" in source
+    assert "stMarkdownContainer" in source
+    assert "align-items: center" in source

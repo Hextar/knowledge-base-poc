@@ -1,0 +1,204 @@
+{
+  "faqs": [
+    {
+      "id": "faq-smart-working-it",
+      "question": "Quanti giorni di smart working posso fare in Italia?",
+      "answer": "In Italia la policy in vigore consente fino a 3 giorni di smart working a settimana.",
+      "country": "IT",
+      "region": "EU",
+      "groups": ["employees"],
+      "scope": "smart_working",
+      "language": "it"
+    },
+    {
+      "id": "faq-smart-working-ca",
+      "question": "How many remote work days can I take in Canada?",
+      "answer": "In Canada the current policy allows up to 2 remote work days per week.",
+      "country": "CA",
+      "region": "CA",
+      "groups": ["employees"],
+      "scope": "smart_working",
+      "language": "en"
+    },
+    {
+      "id": "faq-lavoro-estero",
+      "question": "Posso lavorare dall'estero?",
+      "answer": "Sì, puoi lavorare dall'estero per un massimo di 10 giorni lavorativi all'anno, previa approvazione del manager e di HR. Oltre i 10 giorni serve un accordo scritto.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "smart_working",
+      "language": "it"
+    },
+    {
+      "id": "faq-work-abroad-en",
+      "question": "Can I work from another country?",
+      "answer": "Yes. You may work from another country for up to 10 business days per year with manager and HR approval. Longer periods need a written agreement.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "smart_working",
+      "language": "en"
+    },
+    {
+      "id": "faq-ferie-it",
+      "question": "Come richiedo le ferie in Italia?",
+      "answer": "Richiedi le ferie sul portale HR almeno 10 giorni prima. In Italia hai 26 giorni di ferie all'anno.",
+      "country": "IT",
+      "region": "EU",
+      "groups": ["employees"],
+      "scope": "leave",
+      "language": "it"
+    },
+    {
+      "id": "faq-ferie-ca",
+      "question": "How do I request vacation in Canada?",
+      "answer": "Request vacation in the HR portal at least 10 days ahead. Employees in Canada have 15 vacation days per year.",
+      "country": "CA",
+      "region": "CA",
+      "groups": ["employees"],
+      "scope": "leave",
+      "language": "en"
+    },
+    {
+      "id": "faq-malattia",
+      "question": "Cosa faccio se sono malato?",
+      "answer": "Avvisa il manager entro le 10:00 e inserisci il certificato sul portale HR se l'assenza supera i 2 giorni.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "leave",
+      "language": "it"
+    },
+    {
+      "id": "faq-rimborso",
+      "question": "Come chiedo un rimborso spese?",
+      "answer": "Carica lo scontrino sul portale entro 30 giorni. I pasti in trasferta hanno un tetto di 35 euro o 50 dollari canadesi.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "expenses",
+      "language": "it"
+    },
+    {
+      "id": "faq-scontrino",
+      "question": "Can I get reimbursed without a receipt?",
+      "answer": "No. Expenses without a receipt are not reimbursed.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "expenses",
+      "language": "en"
+    },
+    {
+      "id": "faq-condotta",
+      "question": "Dove segnalo una violazione del codice di condotta?",
+      "answer": "Segnala a HR o tramite il canale riservato. Le segnalazioni in buona fede non comportano ritorsioni.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "conduct",
+      "language": "it"
+    },
+    {
+      "id": "faq-orario",
+      "question": "Qual è l'orario di lavoro standard?",
+      "answer": "L'orario standard è di 8 ore al giorno, con ingresso flessibile tra le 8:30 e le 10:00.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "hours",
+      "language": "it"
+    },
+    {
+      "id": "faq-straordinario",
+      "question": "Do I need approval for overtime?",
+      "answer": "Yes. Overtime must be approved by your manager before you work it.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "hours",
+      "language": "en"
+    },
+    {
+      "id": "faq-attrezzatura",
+      "question": "Chi fornisce il laptop?",
+      "answer": "L'azienda fornisce laptop e VPN. Non usare dispositivi personali per dati riservati.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "smart_working",
+      "language": "it"
+    },
+    {
+      "id": "faq-prova",
+      "question": "Quanto dura il periodo di prova in Italia?",
+      "answer": "In Italia il periodo di prova dura 3 mesi, salvo diversa indicazione nel contratto.",
+      "country": "IT",
+      "region": "EU",
+      "groups": ["employees"],
+      "scope": "contract",
+      "language": "it"
+    },
+    {
+      "id": "faq-probation-ca",
+      "question": "How long is probation in Canada?",
+      "answer": "In Canada probation lasts 3 months unless the contract says otherwise.",
+      "country": "CA",
+      "region": "CA",
+      "groups": ["employees"],
+      "scope": "contract",
+      "language": "en"
+    },
+    {
+      "id": "faq-parentale-it",
+      "question": "Come funziona il congedo parentale in Italia?",
+      "answer": "Il congedo parentale in Italia segue la normativa vigente. Apri la richiesta sul portale HR almeno 15 giorni prima.",
+      "country": "IT",
+      "region": "EU",
+      "groups": ["employees"],
+      "scope": "leave",
+      "language": "it"
+    },
+    {
+      "id": "faq-parental-ca",
+      "question": "How do I request parental leave in Canada?",
+      "answer": "Request parental leave in the HR portal at least 15 days before the start date. HR will confirm the applicable Canadian rules.",
+      "country": "CA",
+      "region": "CA",
+      "groups": ["employees"],
+      "scope": "leave",
+      "language": "en"
+    },
+    {
+      "id": "faq-badge",
+      "question": "Cosa faccio se perdo il badge?",
+      "answer": "Segnala subito la perdita a HR e alla reception. Il badge viene disattivato e ne viene emesso uno nuovo.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "conduct",
+      "language": "it"
+    },
+    {
+      "id": "faq-formazione",
+      "question": "How do I request training?",
+      "answer": "Submit a training request in the HR portal. Your manager approves it if it matches your role.",
+      "country": "ALL",
+      "region": "ALL",
+      "groups": ["employees"],
+      "scope": "development",
+      "language": "en"
+    },
+    {
+      "id": "faq-buste-paga",
+      "question": "Dove trovo la busta paga?",
+      "answer": "La busta paga è disponibile sul portale HR entro il 27 di ogni mese.",
+      "country": "IT",
+      "region": "EU",
+      "groups": ["employees"],
+      "scope": "payroll",
+      "language": "it"
+    }
+  ]
+}

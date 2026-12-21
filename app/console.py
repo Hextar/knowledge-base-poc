@@ -65,10 +65,12 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-left, right = st.columns([1.4, 1], gap="large")
+tab_fonti, tab_groups, tab_events, tab_status = st.tabs(
+    ["FONTI", "GRUPPO UTENTI", "REGISTRO EVENTI", "STATO DELLE FONTI"]
+)
 
-with left:
-    tab_policies, tab_faq, tab_users = st.tabs(["Policy", "FAQ", "Utenti e gruppi"])
+with tab_fonti:
+    tab_policies, tab_faq = st.tabs(["Policy", "FAQ"])
 
     with tab_policies:
         folder = policies_dir()
@@ -100,40 +102,41 @@ with left:
     with tab_faq:
         path = faq_path()
         raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"faqs": []}
-        edited = st.data_editor(raw.get("faqs") or [], num_rows="dynamic", use_container_width=True)
+        edited = st.data_editor(raw.get("faqs") or [], num_rows="dynamic", width="stretch")
         if st.button("Salva FAQ", type="primary"):
             path.write_text(json.dumps({"faqs": edited}, ensure_ascii=False, indent=2), encoding="utf-8")
             st.success("File FAQ aggiornato.")
 
-    with tab_users:
-        users_file = users_path()
-        rows = users_table(users_file)
-        edited = st.data_editor(
-            rows,
-            hide_index=True,
-            num_rows="fixed",
-            disabled=["id", "nome", "paese"],
-            column_config={
-                "id": st.column_config.TextColumn("Utente"),
-                "nome": st.column_config.TextColumn("Nome"),
-                "paese": st.column_config.TextColumn("Paese"),
-                "gruppi": st.column_config.MultiselectColumn(
-                    "Gruppi",
-                    options=known_groups(users_file),
-                    accept_new_options=True,
-                    help="Aggiungi o togli gruppi. Il cambio ha effetto subito.",
-                ),
-            },
-            key="users_groups_editor",
-        )
-        if st.button("Salva gruppi", type="primary"):
-            save_user_groups(users_file, edited)
-            st.success("users.yaml aggiornato. Il cambio di gruppo ha effetto subito.")
+with tab_groups:
+    users_file = users_path()
+    rows = users_table(users_file)
+    edited = st.data_editor(
+        rows,
+        hide_index=True,
+        num_rows="fixed",
+        disabled=["id", "nome", "paese"],
+        column_config={
+            "id": st.column_config.TextColumn("Utente"),
+            "nome": st.column_config.TextColumn("Nome"),
+            "paese": st.column_config.TextColumn("Paese"),
+            "gruppi": st.column_config.MultiselectColumn(
+                "Gruppi",
+                options=known_groups(users_file),
+                accept_new_options=True,
+                help="Aggiungi o togli gruppi. Il cambio ha effetto subito.",
+            ),
+        },
+        key="users_groups_editor",
+        width="stretch",
+    )
+    if st.button("Salva gruppi", type="primary"):
+        save_user_groups(users_file, edited)
+        st.success("users.yaml aggiornato. Il cambio di gruppo ha effetto subito.")
 
-with right:
-    st.subheader("Registro eventi")
-    st.dataframe(list_events(), use_container_width=True, height=360)
-    st.subheader("Stato delle fonti")
+with tab_events:
+    st.dataframe(list_events(), width="stretch", height=520)
+
+with tab_status:
     st.write({name: source_state(name) for name in ("policies", "faq")})
     if st.button("Esegui riconciliazione"):
         reconcile_request_path().write_text("1", encoding="utf-8")

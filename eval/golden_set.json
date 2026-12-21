@@ -4,139 +4,159 @@
     "user": "giulia",
     "query": "Quanti giorni di smart working posso fare?",
     "must_include": ["policies:smart-working-italia"],
-    "must_exclude": ["policies:smart-working-canada", "policies:smart-working-italia-2023", "policies:fasce-retributive"]
+    "must_exclude": ["policies:smart-working-canada", "policies:smart-working-italia-2023", "policies:fasce-retributive"],
+    "ground_truth_answer": "In Italia puoi fare fino a 3 giorni di smart working a settimana. I restanti giorni si svolgono in sede, salvo diverso accordo con il manager."
   },
   {
     "id": "q02",
     "user": "liam",
     "query": "How many remote work days can I take?",
     "must_include": ["policies:smart-working-canada"],
-    "must_exclude": ["policies:smart-working-italia", "policies:fasce-retributive"]
+    "must_exclude": ["policies:smart-working-italia", "policies:fasce-retributive"],
+    "ground_truth_answer": "In Canada you may work remotely up to 2 days per week. The other days are in the office unless the manager agrees otherwise."
   },
   {
     "id": "q03",
     "user": "giulia",
     "query": "Posso lavorare dall'estero?",
     "must_include": ["faq:faq-lavoro-estero"],
-    "must_exclude": ["policies:fasce-retributive"]
+    "must_exclude": ["policies:fasce-retributive"],
+    "ground_truth_answer": "Sì, puoi lavorare dall'estero per un massimo di 10 giorni lavorativi all'anno, previa approvazione del manager e di HR. Oltre i 10 giorni serve un accordo scritto."
   },
   {
     "id": "q04",
     "user": "giulia",
     "query": "Quanti giorni di ferie ho in Italia?",
     "must_include": ["policies:ferie-italia"],
-    "must_exclude": ["policies:ferie-canada", "policies:fasce-retributive"]
+    "must_exclude": ["policies:ferie-canada", "policies:fasce-retributive"],
+    "ground_truth_answer": "In Italia hai diritto a 26 giorni di ferie all'anno, più le festività nazionali."
   },
   {
     "id": "q05",
     "user": "liam",
     "query": "How many vacation days do I have?",
     "must_include": ["policies:ferie-canada"],
-    "must_exclude": ["policies:ferie-italia"]
+    "must_exclude": ["policies:ferie-italia"],
+    "ground_truth_answer": "In Canada you receive 15 vacation days per year, plus statutory holidays."
   },
   {
     "id": "q06",
     "user": "sara",
     "query": "Quali sono le fasce retributive?",
     "must_include": ["policies:fasce-retributive"],
-    "must_exclude": []
+    "must_exclude": [],
+    "ground_truth_answer": "Le fasce retributive in Italia sono: Fascia A 32.000-40.000 euro lordi, Fascia B 40.000-52.000 euro lordi, Fascia C 52.000-68.000 euro lordi, Fascia D oltre 68.000 euro lordi."
   },
   {
     "id": "q07",
     "user": "giulia",
     "query": "Quali sono le fasce retributive?",
     "must_include": [],
-    "must_exclude": ["policies:fasce-retributive"]
+    "must_exclude": ["policies:fasce-retributive"],
+    "ground_truth_answer": "Non ho trovato una fonte nella knowledge base per questa domanda. Le fasce retributive non sono visibili con i tuoi permessi."
   },
   {
     "id": "q08",
     "user": "giulia",
     "query": "Come chiedo un rimborso spese?",
     "must_include": ["policies:rimborsi-spese"],
-    "must_exclude": ["policies:fasce-retributive"]
+    "must_exclude": ["policies:fasce-retributive"],
+    "ground_truth_answer": "Carica lo scontrino sul portale entro 30 giorni. Senza scontrino il rimborso non viene pagato. I pasti in trasferta hanno un tetto di 35 euro o 50 dollari canadesi."
   },
   {
     "id": "q09",
     "user": "liam",
     "query": "Can I get reimbursed without a receipt?",
     "must_include": ["faq:faq-scontrino"],
-    "must_exclude": ["policies:ferie-italia"]
+    "must_exclude": ["policies:ferie-italia"],
+    "ground_truth_answer": "No. Expenses without a receipt are not reimbursed."
   },
   {
     "id": "q10",
     "user": "giulia",
     "query": "Dove segnalo una violazione del codice di condotta?",
     "must_include": ["faq:faq-condotta"],
-    "must_exclude": []
+    "must_exclude": [],
+    "ground_truth_answer": "Segnala a HR o tramite il canale riservato. Le segnalazioni in buona fede non comportano ritorsioni."
   },
   {
     "id": "q11",
     "user": "giulia",
     "query": "Qual è l'orario di lavoro standard?",
     "must_include": ["policies:orario-lavoro"],
-    "must_exclude": ["policies:smart-working-canada"]
+    "must_exclude": ["policies:smart-working-canada"],
+    "ground_truth_answer": "L'orario standard è di 8 ore al giorno, dal lunedì al venerdì, con flessibilità in ingresso tra le 8:30 e le 10:00."
   },
   {
     "id": "q12",
     "user": "liam",
     "query": "Do I need approval for overtime?",
     "must_include": ["faq:faq-straordinario"],
-    "must_exclude": ["policies:ferie-italia"]
+    "must_exclude": ["policies:ferie-italia"],
+    "ground_truth_answer": "Yes. Overtime must be approved by your manager before you work it."
   },
   {
     "id": "q13",
     "user": "giulia",
     "query": "Quanto dura il periodo di prova in Italia?",
     "must_include": ["faq:faq-prova"],
-    "must_exclude": ["faq:faq-probation-ca"]
+    "must_exclude": ["faq:faq-probation-ca"],
+    "ground_truth_answer": "In Italia il periodo di prova dura 3 mesi, salvo diversa indicazione nel contratto."
   },
   {
     "id": "q14",
     "user": "liam",
     "query": "How long is probation in Canada?",
     "must_include": ["faq:faq-probation-ca"],
-    "must_exclude": ["faq:faq-prova"]
+    "must_exclude": ["faq:faq-prova"],
+    "ground_truth_answer": "In Canada probation lasts 3 months unless the contract says otherwise."
   },
   {
     "id": "q15",
     "user": "giulia",
     "query": "Come funziona il congedo parentale in Italia?",
     "must_include": ["faq:faq-parentale-it"],
-    "must_exclude": ["faq:faq-parental-ca"]
+    "must_exclude": ["faq:faq-parental-ca"],
+    "ground_truth_answer": "Il congedo parentale in Italia segue la normativa vigente. Apri la richiesta sul portale HR almeno 15 giorni prima."
   },
   {
     "id": "q16",
     "user": "liam",
     "query": "How do I request parental leave in Canada?",
     "must_include": ["faq:faq-parental-ca"],
-    "must_exclude": ["faq:faq-parentale-it"]
+    "must_exclude": ["faq:faq-parentale-it"],
+    "ground_truth_answer": "Request parental leave in the HR portal at least 15 days before the start date. HR will confirm the applicable Canadian rules."
   },
   {
     "id": "q17",
     "user": "giulia",
     "query": "Cosa faccio se perdo il badge?",
     "must_include": ["faq:faq-badge"],
-    "must_exclude": []
+    "must_exclude": [],
+    "ground_truth_answer": "Segnala subito la perdita a HR e alla reception. Il badge viene disattivato e ne viene emesso uno nuovo."
   },
   {
     "id": "q18",
     "user": "liam",
     "query": "How do I request training?",
     "must_include": ["faq:faq-formazione"],
-    "must_exclude": ["policies:fasce-retributive"]
+    "must_exclude": ["policies:fasce-retributive"],
+    "ground_truth_answer": "Submit a training request in the HR portal. Your manager approves it if it matches your role."
   },
   {
     "id": "q19",
     "user": "giulia",
     "query": "Dove trovo la busta paga?",
     "must_include": ["faq:faq-buste-paga"],
-    "must_exclude": ["policies:ferie-canada"]
+    "must_exclude": ["policies:ferie-canada"],
+    "ground_truth_answer": "La busta paga è disponibile sul portale HR entro il 27 di ogni mese."
   },
   {
     "id": "q20",
     "user": "liam",
     "query": "Can I work from another country?",
     "must_include": ["faq:faq-work-abroad-en"],
-    "must_exclude": ["policies:smart-working-italia", "policies:fasce-retributive"]
+    "must_exclude": ["policies:smart-working-italia", "policies:fasce-retributive"],
+    "ground_truth_answer": "Yes. You may work from another country for up to 10 business days per year with manager and HR approval. Longer periods need a written agreement."
   }
 ]

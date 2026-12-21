@@ -1,0 +1,41 @@
+# LLM answer evaluation
+
+This folder measures two different things:
+
+1. **Retrieval** (`tests/test_golden.py`): `golden_set.json` still lists `must_include` and `must_exclude`. Search must recall the right documents and must not leak forbidden ones.
+2. **LLM answers** (`eval/llm_eval.py`): the assistant answers each golden question several times from the knowledge base. Each answer is compared with `ground_truth_answer`. The overall mean similarity must be at least **0.9**.
+
+## Golden set
+
+`eval/golden_set.json` is the shared question list. Every case has:
+
+- `id`, `user`, `query`
+- `must_include`, `must_exclude` for retrieval checks
+- `ground_truth_answer`: the expected factual answer, written from the knowledge-base sources
+
+Question `q07` is a permission case: Giulia asks for salary bands and must not receive them. The ground truth is a refusal, not the reserved figures.
+
+## How the LLM score is computed
+
+1. Ingest the current knowledge base.
+2. For each golden question, call `agent.hr_assistant.ask_async` **10 times** by default, with the case user as the session identity. The whole run shares one event loop, and the Anthropic client is closed after each answer.
+3. Strip citations, quote markers, and Markdown from the answer.
+4. Embed the cleaned answer and the ground truth with the same local model used by search (`paraphrase-multilingual-MiniLM-L12-v2`).
+5. Score that pair with cosine similarity, clipped to `[0, 1]`.
+6. Average **every question and every run**. Pass if that overall mean is `>= 0.9`.
+
+The gate is the overall mean. A single weak question can still pass if the rest of the set stays high enough.
+
+`ANTHROPIC_API_KEY` is required. Without it the assistant falls back to quoted search hits, which is not an LLM evaluation.
+
+## Run it
+
+```bash
+uv run python -m eval.llm_eval
+uv run python -m eval.llm_eval --runs 10 --threshold 0.9
+uv run python -m eval.llm_eval --limit 2 --runs 2
+```
+
+Progress for each question and run goes to stderr. The JSON report goes to stdout. The command exits `0` on pass, `1` if the mean is below the threshold, and `2` if the API key is missing.
+
+Unit tests for scoring live in `tests/test_llm_eval.py` and do not call the model. The full repeated LLM run is a separate command because it is slow and uses the API.

@@ -11,6 +11,7 @@ Proof of concept: an HR chatbot that answers from a permissioned knowledge base.
 - Permissions and region are checked before search and again on every result.
 - Adds, updates, and deletes propagate without writing to the index by hand.
 - A golden set measures recall, citations, and leaks.
+- Repeated LLM answers are scored against ground truth in [`eval/EVAL.md`](eval/EVAL.md).
 
 ## Start from a clean machine
 
@@ -29,7 +30,7 @@ Without an API key the chat still answers from MCP search results and citations.
 ```bash
 uv sync
 uv run pytest
-uv run python demo.py
+uv run python -m eval.llm_eval
 uv run python -m kb.worker
 uv run streamlit run app/chat/app.py --server.port 8501
 uv run streamlit run app/console/app.py --server.port 8502
@@ -60,4 +61,4 @@ The worker polls every 10 seconds and reconciles every minute. In the console, *
 - `agent/hr_assistant.py`: assistant
 - `app/chat/`: employee chat frontend on port 8501
 - `app/console/`: admin source console on port 8502
-- `eval/` and `tests/`: golden set and journey checks
+- `eval/` and `tests/`: golden set, LLM answer evaluation ([`eval/EVAL.md`](eval/EVAL.md)), and journey checks

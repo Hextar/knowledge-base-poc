@@ -1,4 +1,4 @@
-"""The four MCP tools. Identity comes from the session, never from arguments."""
+"""MCP tools. Identity comes from the session, never from arguments."""
 
 from __future__ import annotations
 
@@ -7,8 +7,22 @@ from typing import Any
 
 import re
 
-from kb.authz import current_user, denial_reason, final_check, load_users
+from kb.authz import (
+    current_user,
+    denial_reason,
+    employee_denial_reason,
+    employee_final_check,
+    final_check,
+    load_users,
+)
 from kb.conflicts import apply_conflicts
+from kb.connectors.employees import (
+    format_record,
+    get_record,
+    load_records,
+    record_doc_id,
+    source_updated_at,
+)
 from kb.search import belongs_to_current_version, hybrid_search
 from kb.store import get_document, get_version, list_documents, list_versions, write_audit
 
@@ -147,9 +161,112 @@ def search_knowledge(query: str, limit: int = 5) -> dict[str, Any]:
     return {"results": returned, "discarded": discarded}
 
 
+def _employee_id_from_doc(doc_id: str) -> str | None:
+    if doc_id.startswith("employees:"):
+        return doc_id.split(":", 1)[1]
+    return None
+
+
+def _live_employee_document(employee_id: str) -> dict[str, Any] | None:
+    item = get_record(employee_id)
+    if item is None:
+        return None
+    name = str(item.get("display_name") or employee_id)
+    return {
+        "doc_id": record_doc_id(employee_id),
+        "title": f"Contratto di {name}",
+        "version": 1,
+        "updated_at": source_updated_at(),
+        "content": format_record(item),
+        "source": "employees",
+    }
+
+
+def _authorized_record(user, item: dict[str, Any]) -> dict[str, Any] | None:
+    employee_id = str(item.get("id") or "")
+    if employee_denial_reason(user, employee_id) or not employee_final_check(user, employee_id):
+        return None
+    name = str(item.get("display_name") or employee_id)
+    text = format_record(item)
+    return {
+        "employee_id": employee_id,
+        "display_name": name,
+        "role": item.get("role") or "",
+        "country": item.get("country") or "",
+        "region": item.get("region") or "",
+        "contract_type": item.get("contract_type") or "",
+        "start_date": item.get("start_date") or "",
+        "salary": item.get("salary"),
+        "salary_currency": item.get("salary_currency") or "",
+        "leave_entitlement": item.get("leave_entitlement"),
+        "leave_available": item.get("leave_available"),
+        "text": text,
+        "citation": {
+            "doc_id": record_doc_id(employee_id),
+            "title": f"Contratto di {name}",
+            "version": 1,
+            "updated_at": source_updated_at(),
+            "source": "employees",
+            "section": "Ferie",
+            "chunk_id": "",
+        },
+    }
+
+
+def query_records(employee_id: str = "") -> dict[str, Any]:
+    """Live-read employee contracts. Empty employee_id means the session user."""
+    user = current_user()
+    discarded: list[dict[str, Any]] = []
+    if user is None:
+        write_audit("anonymous", "query_records", employee_id, [], [{"reason": "permissions"}])
+        return {"records": [], "discarded": [{"reason": "permissions"}]}
+
+    target = (employee_id or "").strip() or user.user_id
+    doc_id = record_doc_id(target)
+    reason = employee_denial_reason(user, target)
+    if reason or not employee_final_check(user, target):
+        discarded.append({"doc_id": doc_id, "reason": reason or "permissions"})
+        write_audit(user.user_id, "query_records", target, [], discarded)
+        return {"records": [], "discarded": discarded}
+
+    item = get_record(target)
+    if item is None:
+        discarded.append({"doc_id": doc_id, "reason": "missing"})
+        write_audit(user.user_id, "query_records", target, [], discarded)
+        return {"records": [], "discarded": discarded}
+
+    record = _authorized_record(user, item)
+    if record is None:
+        discarded.append({"doc_id": doc_id, "reason": "permissions"})
+        write_audit(user.user_id, "query_records", target, [], discarded)
+        return {"records": [], "discarded": discarded}
+
+    write_audit(user.user_id, "query_records", target, [doc_id], discarded)
+    return {"records": [record], "discarded": discarded}
+
+
 def get_document_tool(doc_id: str) -> dict[str, Any]:
     user = current_user()
     discarded: list[dict[str, Any]] = []
+    employee_id = _employee_id_from_doc(doc_id)
+    if employee_id is not None:
+        if user is None:
+            discarded.append({"doc_id": doc_id, "reason": "permissions"})
+            write_audit("anonymous", "get_document", doc_id, [], discarded)
+            return {"document": None, "discarded": discarded}
+        reason = employee_denial_reason(user, employee_id)
+        if reason or not employee_final_check(user, employee_id):
+            discarded.append({"doc_id": doc_id, "reason": reason or "permissions"})
+            write_audit(user.user_id, "get_document", doc_id, [], discarded)
+            return {"document": None, "discarded": discarded}
+        document = _live_employee_document(employee_id)
+        if document is None:
+            discarded.append({"doc_id": doc_id, "reason": "missing"})
+            write_audit(user.user_id, "get_document", doc_id, [], discarded)
+            return {"document": None, "discarded": discarded}
+        write_audit(user.user_id, "get_document", doc_id, [doc_id], [])
+        return {"document": document, "discarded": []}
+
     doc = get_document(doc_id)
     if user is None or doc is None:
         discarded.append({"doc_id": doc_id, "reason": "permissions" if user is None else "missing"})
@@ -218,6 +335,8 @@ def describe_capabilities() -> dict[str, Any]:
         write_audit("anonymous", "describe_capabilities", "", [], [{"reason": "permissions"}])
         return {"user": None, "sources": [], "tools": []}
     visible_sources = sorted({doc["source"] for doc in list_documents() if final_check(user, doc)})
+    if load_records() and employee_final_check(user, user.user_id):
+        visible_sources = sorted(set(visible_sources) | {"employees"})
     payload = {
         "user": {
             "user_id": user.user_id,
@@ -231,6 +350,7 @@ def describe_capabilities() -> dict[str, Any]:
             "get_document",
             "get_document_history",
             "describe_capabilities",
+            "query_records",
         ],
         "known_users": sorted(load_users()),
     }

@@ -1,0 +1,23 @@
+users:
+  giulia:
+    display_name: Giulia
+    role: dipendente
+    country: IT
+    region: EU
+    groups:
+    - employees
+  liam:
+    display_name: Liam
+    role: dipendente
+    country: CA
+    region: CA
+    groups:
+    - employees
+  sara:
+    display_name: Sara
+    role: hr
+    country: IT
+    region: EU
+    groups:
+    - employees
+    - hr

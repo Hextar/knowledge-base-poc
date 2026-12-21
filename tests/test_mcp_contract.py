@@ -1,4 +1,4 @@
-"""Requirement 5.3: four tools, identity is never a tool argument."""
+"""MCP tools: identity is never a tool argument. Live HR values use query_records."""
 
 from __future__ import annotations
 
@@ -12,15 +12,17 @@ TOOL_FUNCS = {
     "get_document": mcp_server.get_document_mcp,
     "get_document_history": mcp_server.get_document_history_tool,
     "describe_capabilities": mcp_server.describe_capabilities_tool,
+    "query_records": mcp_server.query_records_tool,
 }
 
 
-def test_mcp_exposes_the_four_named_tools() -> None:
+def test_mcp_exposes_the_named_tools() -> None:
     assert set(TOOL_FUNCS) == {
         "search_knowledge",
         "get_document",
         "get_document_history",
         "describe_capabilities",
+        "query_records",
     }
 
 

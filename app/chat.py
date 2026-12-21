@@ -254,8 +254,16 @@ for message in st.session_state["messages"]:
 question = st.chat_input("Fai una domanda sulle policy HR")
 if question:
     st.session_state["messages"].append({"role": "user", "content": question})
-    with st.spinner("Cerco nella knowledge base..."):
-        result = ask(selected, question)
+    st.session_state["pending_question"] = question
+    st.rerun()
+
+pending_question = st.session_state.get("pending_question")
+if pending_question:
+    with st.chat_message("assistant", avatar=assistant_avatar()):
+        st.skeleton(height=16)
+        st.skeleton(height=16)
+        st.skeleton(height=16, width=220)
+        result = ask(selected, pending_question)
     st.session_state["messages"].append(
         {
             "role": "assistant",
@@ -264,4 +272,5 @@ if question:
             "tool_trace": result.get("tool_trace") or [],
         }
     )
+    st.session_state.pop("pending_question", None)
     st.rerun()

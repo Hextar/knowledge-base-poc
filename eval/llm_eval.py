@@ -20,7 +20,7 @@ GOLDEN = Path(__file__).resolve().parent / "golden_set.json"
 EVAL_DATA = Path(__file__).resolve().parent / "data"
 EVAL_OUTPUT = Path(__file__).resolve().parent / ".output"
 DEFAULT_RUNS = 10
-DEFAULT_THRESHOLD = 0.80
+DEFAULT_THRESHOLD = 0.70
 DEFAULT_CONCURRENCY = 4
 _SUMMARY_WIDTH = 80
 

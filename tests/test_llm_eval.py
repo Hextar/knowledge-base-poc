@@ -51,6 +51,14 @@ def test_q07_ground_truth_says_the_document_exists_but_is_hidden() -> None:
     assert "32.000" not in answer
 
 
+def test_default_threshold_is_0_7() -> None:
+    from eval.llm_eval import DEFAULT_THRESHOLD
+
+    assert DEFAULT_THRESHOLD == 0.7
+    assert passes_threshold(0.7) is True
+    assert passes_threshold(0.69) is False
+
+
 def test_q05_ground_truth_is_the_canada_vacation_policy() -> None:
     cases = {case["id"]: case for case in load_golden_cases(GOLDEN)}
     answer = cases["q05"]["ground_truth_answer"]

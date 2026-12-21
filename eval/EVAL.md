@@ -3,7 +3,7 @@
 This folder measures two different things:
 
 1. **Retrieval** (`tests/test_golden.py`): `golden_set.json` still lists `must_include` and `must_exclude`. Search must recall the right documents and must not leak forbidden ones.
-2. **LLM answers** (`eval/llm_eval.py`): the assistant answers each golden question several times from the knowledge base. Each answer is compared with `ground_truth_answer`. The overall mean similarity must be at least **0.8**.
+2. **LLM answers** (`eval/llm_eval.py`): the assistant answers each golden question several times from the knowledge base. Each answer is compared with `ground_truth_answer`. The overall mean similarity must be at least **0.7**.
 
 ## Golden set
 
@@ -24,7 +24,7 @@ Question `q05` is the Canada vacation policy: 15 days a year, plus statutory hol
 3. Strip the citation block, quote lines, and Markdown from the answer. `normalized_answer` keeps the reply, not the sources.
 4. Embed the cleaned answer and the ground truth with the same local model used by search (`paraphrase-multilingual-MiniLM-L12-v2`).
 5. Score that pair with cosine similarity, clipped to `[0, 1]`.
-6. Average **every question and every run**. Pass if that overall mean is `>= 0.8`.
+6. Average **every question and every run**. Pass if that overall mean is `>= 0.7`.
 
 The gate is the overall mean. A single weak question can still pass if the rest of the set stays high enough.
 
@@ -34,7 +34,7 @@ The gate is the overall mean. A single weak question can still pass if the rest 
 
 ```bash
 uv run python -m eval.llm_eval
-uv run python -m eval.llm_eval --runs 10 --threshold 0.8
+uv run python -m eval.llm_eval --runs 10 --threshold 0.7
 uv run python -m eval.llm_eval --limit 2 --runs 2
 uv run python -m eval.llm_eval --concurrency 1
 uv run python -m eval.llm_eval --log

@@ -1,0 +1,59 @@
+# HR knowledge base POC
+
+Proof of concept: an HR chatbot that answers from a permissioned knowledge base. Two fake sources (Markdown policies and a JSON FAQ export) are ingested into one canonical model, searched through MCP tools, and kept up to date by polling and a reconciler.
+
+## What it shows
+
+- Distributed sources become the same canonical document.
+- Chunks carry scope, region, validity, version, and groups.
+- Agents use four MCP tools; identity is fixed by the session.
+- Permissions and region are checked before search and again on every result.
+- Adds, updates, and deletes propagate without writing to the index by hand.
+- A golden set measures recall, citations, and leaks.
+
+## Start from a clean machine
+
+```bash
+cp .env.example .env
+# optional: put ANTHROPIC_API_KEY in .env for the Claude assistant
+docker compose up --build
+```
+
+Open the chat at http://localhost:8501 and the admin console at http://localhost:8502.
+
+Without an API key the chat still answers from MCP search results and citations.
+
+## Local development
+
+```bash
+uv sync
+uv run pytest
+uv run python demo.py
+uv run python -m kb.worker
+uv run streamlit run app/chat.py --server.port 8501
+uv run streamlit run app/console.py --server.port 8502
+```
+
+The worker polls every 10 seconds and reconciles every minute. In the console, **Esegui riconciliazione** avoids waiting during a demo.
+
+## Demo path
+
+1. Chat as Giulia: smart working days → Italian policy, current version.
+2. Chat as Liam: same question → Canada policy; EU documents excluded by region.
+3. Chat as Giulia: working from abroad → FAQ, cited like a policy.
+4. Salary bands: Giulia cannot see them, Sara can; remove Sara from `hr` and she cannot.
+5. Console: edit the Italian leave policy → version 2, chat changes, history shows two versions.
+6. Console: delete a FAQ and run reconciliation → tombstone, FAQ disappears.
+7. Console: delete almost every policy → the source pauses and documents stay until confirmed.
+
+## Layout
+
+- `data/sources/` and `data/users.yaml`: fake company systems
+- `kb/connectors/`: polling connectors and reconciler
+- `kb/pipeline/`: canonical transform, chunking, embeddings, publication
+- `kb/store.py`, `kb/search.py`, `kb/authz.py`: SQLite, LanceDB, permissions
+- `kb/mcp_server.py`: four tools
+- `agent/hr_assistant.py`: assistant
+- `app/chat.py`: employee chat frontend on port 8501
+- `app/console.py`: admin source console on port 8502
+- `eval/` and `tests/`: golden set and journey checks

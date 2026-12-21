@@ -8,6 +8,8 @@ import os
 import sys
 from typing import Any
 
+import re
+
 from mcp import Client, StdioServerParameters
 
 from app.chat_format import compact_source_attribution, format_cited_answer, strip_echoed_question
@@ -21,7 +23,16 @@ Cita ogni affermazione con [n]. Titolo, versione e ora stanno nelle fonti numera
 Se i tool non trovano una fonte, dillo: non rispondere a memoria.
 Non chiedere né inventare l'identità dell'utente.
 Mostra solo le fonti che hai davvero usato.
+Per ferie residue, stipendio e dati di contratto usa query_records: legge la fonte in tempo reale.
+Senza employee_id, query_records restituisce il contratto dell'utente della sessione.
+HR può passare employee_id per un altro dipendente. Non inventare l'identità.
 """
+
+PERSONAL_QUERY = re.compile(
+    r"a disposizione|disponibil|residu|rimast|\bleft\b|remaining|"
+    r"stipend|salary|retribuz|\bral\b|contratt|\bpto\b",
+    re.IGNORECASE,
+)
 
 
 def _server_params(user_id: str) -> StdioServerParameters:
@@ -44,7 +55,13 @@ def _server_params(user_id: str) -> StdioServerParameters:
 def _tool_payload(result: Any) -> dict[str, Any]:
     structured = getattr(result, "structured_content", None)
     if isinstance(structured, dict) and structured:
-        if "results" in structured or "document" in structured or "history" in structured or "tools" in structured:
+        if (
+            "results" in structured
+            or "document" in structured
+            or "history" in structured
+            or "tools" in structured
+            or "records" in structured
+        ):
             return structured
         if "result" in structured and isinstance(structured["result"], dict):
             return structured["result"]
@@ -67,16 +84,37 @@ def _tool_text(result: Any) -> str:
     return "\n".join(parts)
 
 
+def _citation_from_record(record: dict[str, Any]) -> dict[str, Any]:
+    citation = dict(record.get("citation") or {})
+    citation["n"] = 1
+    citation["excerpt"] = record.get("text") or ""
+    return citation
+
+
 async def _ask_mcp_only(user_id: str, question: str) -> dict[str, Any]:
     async with Client(_server_params(user_id)) as client:
+        trace: list[dict[str, Any]] = []
+        if PERSONAL_QUERY.search(question):
+            live = await client.call_tool("query_records", {})
+            live_payload = _tool_payload(live)
+            trace.append({"tool": "query_records", "payload": live_payload})
+            records = live_payload.get("records") or []
+            if records:
+                citation = _citation_from_record(records[0])
+                return {
+                    "answer": format_cited_answer(citation["excerpt"], citation, 1),
+                    "sources": [citation],
+                    "tool_trace": trace,
+                }
         search = await client.call_tool("search_knowledge", {"query": question, "limit": 5})
         payload = _tool_payload(search)
+        trace.append({"tool": "search_knowledge", "payload": payload})
         results = payload.get("results") or []
         if not results:
             return {
                 "answer": "Non ho trovato una fonte nella knowledge base per questa domanda.",
                 "sources": [],
-                "tool_trace": [{"tool": "search_knowledge", "payload": payload}],
+                "tool_trace": trace,
             }
         top = results[0]
         citation = dict(top["citation"])
@@ -85,7 +123,7 @@ async def _ask_mcp_only(user_id: str, question: str) -> dict[str, Any]:
         return {
             "answer": format_cited_answer(citation["excerpt"], citation, 1),
             "sources": [citation],
-            "tool_trace": [{"tool": "search_knowledge", "payload": payload}],
+            "tool_trace": trace,
         }
 
 
@@ -146,6 +184,12 @@ async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
                             "updated_at": document.get("updated_at"),
                         }
                     )
+                for record in structured.get("records") or []:
+                    citation = record.get("citation")
+                    if citation:
+                        packed = dict(citation)
+                        packed["excerpt"] = record.get("text") or ""
+                        sources.append(packed)
                 tool_results.append(
                     {
                         "type": "tool_result",

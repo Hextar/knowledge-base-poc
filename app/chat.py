@@ -36,6 +36,7 @@ st.markdown(
         background: #fffaf3;
         border: 1px solid #e4d8c4;
         border-radius: 14px;
+        padding: 16px;
       }
       [data-testid="stChatMessage"] img,
       [data-testid="stImage"] img {

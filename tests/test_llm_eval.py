@@ -9,9 +9,12 @@ from eval.answers import normalize_answer
 from eval.llm_eval import (
     evaluate_runs,
     evaluate_runs_async,
+    format_progress_line,
+    format_summary,
     load_golden_cases,
     mean_score,
     passes_threshold,
+    write_eval_log,
 )
 from eval.similarity import answer_similarity
 
@@ -170,6 +173,88 @@ def test_evaluate_runs_async_overlaps_asks_and_keeps_question_order() -> None:
         ("q02", 2),
     ]
     assert report["answers"] == 4
+
+
+def test_progress_line_colors_pass_and_fail_like_a_test_run() -> None:
+    passing = {
+        "case_id": "q01",
+        "run": 1,
+        "query": "Quanti giorni?",
+        "score": 0.95,
+    }
+    failing = {
+        "case_id": "q04",
+        "run": 2,
+        "query": "Quanti giorni di ferie ho in Italia?",
+        "score": 0.78,
+    }
+    ok = format_progress_line(
+        passing, runs=2, done=1, total=4, threshold=0.9, color=True
+    )
+    bad = format_progress_line(
+        failing, runs=2, done=2, total=4, threshold=0.9, color=True
+    )
+    assert "PASSED" in ok
+    assert "\033[32;1mPASSED\033[0m" in ok
+    assert "q01" in ok
+    assert "FAILED" in bad
+    assert "\033[31;1mFAILED\033[0m" in bad
+    assert "q04" in bad
+    assert "0.7800" in bad
+    plain = format_progress_line(
+        failing, runs=2, done=2, total=4, threshold=0.9, color=False
+    )
+    assert "FAILED" in plain
+    assert "\033[" not in plain
+
+
+def test_summary_lists_weak_answers_and_the_mean_gate() -> None:
+    report = {
+        "threshold": 0.9,
+        "mean_score": 0.84,
+        "passed": False,
+        "results": [
+            {"case_id": "q01", "run": 1, "query": "ok", "score": 0.95},
+            {"case_id": "q04", "run": 1, "query": "ferie", "score": 0.73},
+        ],
+    }
+    text = format_summary(report, color=False)
+    assert "1 failed, 1 passed" in text
+    assert "q04" in text
+    assert "ferie" in text
+    assert "q01" not in text
+    assert "0.8400" in text
+    assert text.strip().endswith("FAILED")
+
+
+def test_summary_says_passed_when_the_mean_clears_the_threshold() -> None:
+    report = {
+        "threshold": 0.9,
+        "mean_score": 0.91,
+        "passed": True,
+        "results": [
+            {"case_id": "q01", "run": 1, "query": "ok", "score": 0.91},
+        ],
+    }
+    text = format_summary(report, color=False)
+    assert "1 passed" in text
+    assert "failed" not in text
+    assert text.strip().endswith("PASSED")
+
+
+def test_write_eval_log_uses_a_timestamp_under_the_output_dir(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    report = {"passed": True, "mean_score": 1.0, "results": []}
+    moment = datetime(2026, 12, 21, 23, 36, 12)
+    path = write_eval_log(report, tmp_path, moment=moment)
+    assert path.parent == tmp_path
+    assert path.name == "eval_2026-12-21T233612"
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["mean_score"] == 1.0
+    second = write_eval_log(report, tmp_path, moment=moment)
+    assert second != path
+    assert second.name.startswith("eval_2026-12-21T233612")
 
 
 def test_evaluate_runs_async_rejects_concurrency_below_one() -> None:

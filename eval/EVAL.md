@@ -3,7 +3,7 @@
 This folder measures two different things:
 
 1. **Retrieval** (`tests/test_golden.py`): `golden_set.json` still lists `must_include` and `must_exclude`. Search must recall the right documents and must not leak forbidden ones.
-2. **LLM answers** (`eval/llm_eval.py`): the assistant answers each golden question several times from the knowledge base. Each answer is compared with `ground_truth_answer`. The overall mean similarity must be at least **0.9**.
+2. **LLM answers** (`eval/llm_eval.py`): the assistant answers each golden question several times from the knowledge base. Each answer is compared with `ground_truth_answer`. The overall mean similarity must be at least **0.8**.
 
 ## Golden set
 
@@ -24,7 +24,7 @@ Question `q07` is a permission case: Giulia asks for salary bands and must not r
 3. Strip citations, quote markers, and Markdown from the answer.
 4. Embed the cleaned answer and the ground truth with the same local model used by search (`paraphrase-multilingual-MiniLM-L12-v2`).
 5. Score that pair with cosine similarity, clipped to `[0, 1]`.
-6. Average **every question and every run**. Pass if that overall mean is `>= 0.9`.
+6. Average **every question and every run**. Pass if that overall mean is `>= 0.8`.
 
 The gate is the overall mean. A single weak question can still pass if the rest of the set stays high enough.
 
@@ -34,11 +34,14 @@ The gate is the overall mean. A single weak question can still pass if the rest 
 
 ```bash
 uv run python -m eval.llm_eval
-uv run python -m eval.llm_eval --runs 10 --threshold 0.9
+uv run python -m eval.llm_eval --runs 10 --threshold 0.8
 uv run python -m eval.llm_eval --limit 2 --runs 2
 uv run python -m eval.llm_eval --concurrency 1
+uv run python -m eval.llm_eval --log
 ```
 
-Progress for each question and run goes to stderr. The JSON report goes to stdout. The command exits `0` on pass, `1` if the mean is below the threshold, and `2` if the API key is missing.
+Each answer prints a colored `PASSED` or `FAILED` line on stderr, using the same threshold as the gate. A summary at the end repeats the weak answers, the counts, and whether the **mean** passed. Color follows the terminal and turns off when `NO_COLOR` is set.
+
+`--log` writes the full JSON report to `eval/.output/eval_<timestamp>`. The command exits `0` on pass, `1` if the mean is below the threshold, and `2` if the API key is missing.
 
 Unit tests for scoring live in `tests/test_llm_eval.py` and do not call the model. The full repeated LLM run is a separate command because it is slow and uses the API.

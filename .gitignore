@@ -16,4 +16,5 @@ eval/data/lancedb/
 eval/data/originals/
 eval/data/*.request
 eval/data/.fastembed_cache/
+eval/.output/
 .DS_Store

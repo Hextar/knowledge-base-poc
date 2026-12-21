@@ -115,6 +115,16 @@ def test_chat_renders_markdown_answers_and_clickable_sources() -> None:
     assert "cursor: pointer" in cite_css
 
 
+def test_citation_button_keeps_the_marker_visible_on_hover() -> None:
+    source = CHAT.read_text(encoding="utf-8")
+    assert '[class*="st-key-cite-"] button p' in source
+    label_css = source.split('[class*="st-key-cite-"] button p', 1)[1].split("}", 1)[0]
+    assert "color:" in label_css
+    assert "inherit" in label_css or "#f6f1e8" in label_css
+    hover_css = source.split('[class*="st-key-cite-"] button:hover', 1)[1]
+    assert "#f6f1e8" in hover_css.split("[class*=", 1)[0]
+
+
 def test_chat_messages_keep_even_horizontal_padding() -> None:
     source = CHAT.read_text(encoding="utf-8")
     block = source.split('[data-testid="stChatMessage"] {', 1)[1].split("}", 1)[0]

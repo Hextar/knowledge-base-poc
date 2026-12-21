@@ -67,3 +67,11 @@ def test_chat_renders_markdown_answers_and_source_cards() -> None:
     assert "render_source_cards" in source
     assert "blockquote" in source
     assert "st.write(\n                    f\"[{index}]" not in source
+
+
+def test_chat_messages_keep_even_horizontal_padding() -> None:
+    source = CHAT.read_text(encoding="utf-8")
+    block = source.split('[data-testid="stChatMessage"] {', 1)[1].split("}", 1)[0]
+    assert "padding:" in block
+    assert "padding: 16px 0" not in block
+    assert "padding-right: 0" not in source

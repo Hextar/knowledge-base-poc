@@ -133,7 +133,9 @@ async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
                 for item in structured.get("results") or []:
                     citation = item.get("citation")
                     if citation:
-                        sources.append(citation)
+                        packed = dict(citation)
+                        packed["excerpt"] = item.get("text") or ""
+                        sources.append(packed)
                 document = structured.get("document")
                 if document:
                     sources.append(
@@ -162,7 +164,55 @@ async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
             if doc_id and doc_id not in seen:
                 seen.add(doc_id)
                 unique.append(source)
-        return {"answer": answer, "sources": unique, "tool_trace": trace}
+        used = _sources_used_in_answer(answer, unique)
+        answer = _ensure_quoted_citations(answer, used)
+        return {"answer": answer, "sources": used, "tool_trace": trace}
+
+
+def _sources_used_in_answer(answer: str, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    used: list[dict[str, Any]] = []
+    for index, source in enumerate(sources, start=1):
+        if f"[{index}]" in (answer or ""):
+            item = dict(source)
+            item["n"] = index
+            used.append(item)
+    if used:
+        return used
+    if not sources:
+        return []
+    first = dict(sources[0])
+    first["n"] = 1
+    return [first]
+
+
+def _ensure_quoted_citations(answer: str, sources: list[dict[str, Any]]) -> str:
+    if not sources:
+        return answer
+    quoted = answer
+    missing = []
+    for index, source in enumerate(sources, start=1):
+        number = int(source.get("n") or index)
+        title = str(source.get("title") or "")
+        version = source.get("version")
+        has_title = title and title in quoted
+        has_version = f"versione {version}" in quoted or f"v{version}" in quoted
+        if f"[{number}]" not in quoted or not has_title or not has_version:
+            missing.append((number, source))
+    if ">" not in quoted or missing:
+        blocks = [quoted.rstrip()]
+        for number, source in missing or [
+            (int(source.get("n") or index), source)
+            for index, source in enumerate(sources, start=1)
+        ]:
+            excerpt = str(source.get("excerpt") or "")
+            if excerpt:
+                blocks.append(format_cited_answer(excerpt, source, number).split("\n\n", 1)[-1])
+            else:
+                title = str(source.get("title") or "")
+                version = source.get("version") or ""
+                blocks.append(f"> — *{title}* · versione {version} [{number}]")
+        quoted = "\n\n".join(block for block in blocks if block)
+    return quoted
 
 
 async def ask_async(user_id: str, question: str) -> dict[str, Any]:

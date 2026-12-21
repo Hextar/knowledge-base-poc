@@ -21,3 +21,4 @@ def test_console_does_not_write_the_knowledge_base() -> None:
         assert name not in source, f"console writes the KB through {name}"
     assert "users.yaml" in source or "users_path" in source
     assert "reconcile.request" in source or "reconcile_request_path" in source
+    assert "employees.json" in source or "employees_path" in source

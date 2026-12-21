@@ -263,7 +263,10 @@ if pending_question:
         st.skeleton(height=16)
         st.skeleton(height=16)
         st.skeleton(height=16, width=220)
-        result = ask(selected, pending_question)
+        try:
+            result = ask(selected, pending_question)
+        finally:
+            st.session_state.pop("pending_question", None)
     st.session_state["messages"].append(
         {
             "role": "assistant",
@@ -272,5 +275,4 @@ if pending_question:
             "tool_trace": result.get("tool_trace") or [],
         }
     )
-    st.session_state.pop("pending_question", None)
     st.rerun()

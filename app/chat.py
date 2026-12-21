@@ -1,0 +1,167 @@
+"""Employee chat frontend: session identity, cited answers, per-message tools."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+st.set_page_config(
+    page_title="Assistente HR",
+    page_icon="💬",
+    layout="centered",
+    initial_sidebar_state="collapsed",
+)
+
+st.markdown(
+    """
+    <style>
+      .stApp { background: #f6f1e8; }
+      h1, h2, h3 { color: #1d4a42; font-family: Georgia, serif; }
+      .chat-banner {
+        background: #1d4a42;
+        color: #f6f1e8;
+        padding: 0.85rem 1.1rem;
+        border-radius: 16px;
+        margin-bottom: 1rem;
+      }
+      .chat-banner small { color: #d7ebe4; }
+      [data-testid="stChatMessage"] {
+        background: #fffaf3;
+        border: 1px solid #e4d8c4;
+        border-radius: 14px;
+      }
+      [data-testid="stChatMessage"] img,
+      [data-testid="stImage"] img {
+        border-radius: 50%;
+      }
+      header[data-testid="stHeader"] { display: none; }
+      .stApp { padding-top: 0; }
+      .stMainBlockContainer { padding: 2rem; }
+      .st-key-identity-row [data-testid="stHorizontalBlock"] {
+        gap: 8px !important;
+        align-items: center;
+      }
+      .st-key-identity-row [data-testid="stColumn"]:first-child {
+        flex: 0 0 56px !important;
+        width: 56px !important;
+        min-width: 56px !important;
+        max-width: 56px !important;
+      }
+      .st-key-identity-row [data-testid="stFullScreenFrame"],
+      .st-key-identity-row [data-testid="stImage"],
+      .st-key-identity-row [data-testid="stImageContainer"] {
+        width: 56px !important;
+      }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+from agent.hr_assistant import ask
+from app.chat_avatars import assistant_avatar, avatar_for_user
+from app.chat_tools import summarize_tool_call
+from kb.authz import load_users
+from kb.store import init_db
+from kb.worker import ingest_once
+
+os.environ.setdefault("APP_ROOT", str(ROOT))
+os.environ.setdefault("DATA_DIR", str(ROOT / "data"))
+
+init_db()
+if not st.session_state.get("kb_bootstrapped"):
+    ingest_once()
+    st.session_state["kb_bootstrapped"] = True
+
+st.markdown(
+    """
+    <div class="chat-banner">
+      <strong>Assistente HR</strong><br>
+      <small>Chat dipendente · le risposte citano titolo e versione</small>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+users = load_users()
+labels = {
+    user_id: f"{user.display_name} ({user.country}, {', '.join(user.groups)})"
+    for user_id, user in users.items()
+}
+with st.container(key="identity-row"):
+    identity_avatar, identity_select = st.columns(
+        [1, 8],
+        gap="xxsmall",
+        vertical_alignment="center",
+    )
+    with identity_select:
+        selected = st.selectbox(
+            "Utente",
+            options=list(labels),
+            format_func=lambda user_id: labels[user_id],
+            key="selected_user",
+        )
+    with identity_avatar:
+        st.image(avatar_for_user(selected), width=56)
+
+if st.session_state.get("session_user") != selected:
+    st.session_state["session_user"] = selected
+    st.session_state["messages"] = []
+
+if "messages" not in st.session_state:
+    st.session_state["messages"] = []
+
+for message in st.session_state["messages"]:
+    if message["role"] == "assistant":
+        bubble = st.chat_message("assistant", avatar=assistant_avatar())
+    else:
+        bubble = st.chat_message("user", avatar=avatar_for_user(selected))
+    with bubble:
+        st.write(message["content"])
+        if message.get("sources"):
+            st.markdown("**Fonti**")
+            for index, source in enumerate(message["sources"], start=1):
+                st.write(
+                    f"[{index}] {source.get('title')} · versione {source.get('version')} · "
+                    f"{source.get('updated_at') or ''}"
+                )
+        if message["role"] == "assistant":
+            with st.expander("Dietro le quinte", expanded=False):
+                trace = message.get("tool_trace") or []
+                if not trace:
+                    st.write("Nessun tool chiamato per questa risposta.")
+                for entry in trace:
+                    summary = summarize_tool_call(entry)
+                    st.markdown(f"**{summary['tool']}**")
+                    st.write(
+                        f"Restituiti: {summary['returned']} · Esclusi: {summary['discarded']}"
+                    )
+                    if summary["reasons"]:
+                        st.write(
+                            "Motivi di esclusione: "
+                            + ", ".join(
+                                f"{name} ({count})"
+                                for name, count in summary["reasons"].items()
+                            )
+                        )
+
+question = st.chat_input("Fai una domanda sulle policy HR")
+if question:
+    st.session_state["messages"].append({"role": "user", "content": question})
+    with st.spinner("Cerco nella knowledge base..."):
+        result = ask(selected, question)
+    st.session_state["messages"].append(
+        {
+            "role": "assistant",
+            "content": result["answer"],
+            "sources": result.get("sources") or [],
+            "tool_trace": result.get("tool_trace") or [],
+        }
+    )
+    st.rerun()

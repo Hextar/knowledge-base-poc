@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import html
 import re
 from datetime import datetime
+from typing import Any
 
 MONTHS_IT = (
     "gennaio",
@@ -44,6 +46,28 @@ def format_updated_at(value: str) -> str:
         return raw
     month = MONTHS_IT[parsed.month - 1]
     return f"{parsed.day} {month} {parsed.year}, {parsed.strftime('%H:%M')}"
+
+
+def render_source_cards(sources: list[dict[str, Any]]) -> str:
+    cards = []
+    for index, source in enumerate(sources, start=1):
+        number = int(source.get("n") or index)
+        title = html.escape(str(source.get("title") or "Documento"))
+        version = html.escape(str(source.get("version") or ""))
+        updated = html.escape(format_updated_at(str(source.get("updated_at") or "")))
+        meta = f"versione {version}"
+        if updated:
+            meta = f"{meta} · {updated}"
+        cards.append(
+            "<div class='source-card'>"
+            f"<span class='source-index'>[{number}]</span>"
+            "<div>"
+            f"<strong>{title}</strong>"
+            f"<div class='source-meta'>{meta}</div>"
+            "</div>"
+            "</div>"
+        )
+    return "<div class='source-list'><div class='source-heading'>Fonti</div>" + "".join(cards) + "</div>"
 
 
 def _normalize_heading(value: str) -> str:

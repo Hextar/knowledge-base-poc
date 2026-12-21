@@ -7,6 +7,10 @@ from pathlib import Path
 from agent.hr_assistant import ask
 from app.chat_format import format_updated_at, quote_passage, render_source_cards
 
+ROOT = Path(__file__).resolve().parent.parent
+CHAT = ROOT / "app" / "chat.py"
+
+
 def test_quote_passage_drops_the_faq_question_heading() -> None:
     passage = quote_passage(
         "Quanti giorni di smart working posso fare in Italia?\n"
@@ -55,3 +59,11 @@ def test_assistant_answers_directly_and_quotes_the_source(
     top = result["sources"][0]
     assert top["title"] in answer
     assert f"versione {top['version']}" in answer or f"v{top['version']}" in answer
+
+
+def test_chat_renders_markdown_answers_and_source_cards() -> None:
+    source = CHAT.read_text(encoding="utf-8")
+    assert "st.markdown(message[\"content\"])" in source or "st.markdown(message['content'])" in source
+    assert "render_source_cards" in source
+    assert "blockquote" in source
+    assert "st.write(\n                    f\"[{index}]" not in source

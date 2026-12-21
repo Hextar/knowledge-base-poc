@@ -1,0 +1,142 @@
+[
+  {
+    "id": "q01",
+    "user": "giulia",
+    "query": "Quanti giorni di smart working posso fare?",
+    "must_include": ["policies:smart-working-italia"],
+    "must_exclude": ["policies:smart-working-canada", "policies:smart-working-italia-2023", "policies:fasce-retributive"]
+  },
+  {
+    "id": "q02",
+    "user": "liam",
+    "query": "How many remote work days can I take?",
+    "must_include": ["policies:smart-working-canada"],
+    "must_exclude": ["policies:smart-working-italia", "policies:fasce-retributive"]
+  },
+  {
+    "id": "q03",
+    "user": "giulia",
+    "query": "Posso lavorare dall'estero?",
+    "must_include": ["faq:faq-lavoro-estero"],
+    "must_exclude": ["policies:fasce-retributive"]
+  },
+  {
+    "id": "q04",
+    "user": "giulia",
+    "query": "Quanti giorni di ferie ho in Italia?",
+    "must_include": ["policies:ferie-italia"],
+    "must_exclude": ["policies:ferie-canada", "policies:fasce-retributive"]
+  },
+  {
+    "id": "q05",
+    "user": "liam",
+    "query": "How many vacation days do I have?",
+    "must_include": ["policies:ferie-canada"],
+    "must_exclude": ["policies:ferie-italia"]
+  },
+  {
+    "id": "q06",
+    "user": "sara",
+    "query": "Quali sono le fasce retributive?",
+    "must_include": ["policies:fasce-retributive"],
+    "must_exclude": []
+  },
+  {
+    "id": "q07",
+    "user": "giulia",
+    "query": "Quali sono le fasce retributive?",
+    "must_include": [],
+    "must_exclude": ["policies:fasce-retributive"]
+  },
+  {
+    "id": "q08",
+    "user": "giulia",
+    "query": "Come chiedo un rimborso spese?",
+    "must_include": ["policies:rimborsi-spese"],
+    "must_exclude": ["policies:fasce-retributive"]
+  },
+  {
+    "id": "q09",
+    "user": "liam",
+    "query": "Can I get reimbursed without a receipt?",
+    "must_include": ["faq:faq-scontrino"],
+    "must_exclude": ["policies:ferie-italia"]
+  },
+  {
+    "id": "q10",
+    "user": "giulia",
+    "query": "Dove segnalo una violazione del codice di condotta?",
+    "must_include": ["faq:faq-condotta"],
+    "must_exclude": []
+  },
+  {
+    "id": "q11",
+    "user": "giulia",
+    "query": "Qual è l'orario di lavoro standard?",
+    "must_include": ["policies:orario-lavoro"],
+    "must_exclude": ["policies:smart-working-canada"]
+  },
+  {
+    "id": "q12",
+    "user": "liam",
+    "query": "Do I need approval for overtime?",
+    "must_include": ["faq:faq-straordinario"],
+    "must_exclude": ["policies:ferie-italia"]
+  },
+  {
+    "id": "q13",
+    "user": "giulia",
+    "query": "Quanto dura il periodo di prova in Italia?",
+    "must_include": ["faq:faq-prova"],
+    "must_exclude": ["faq:faq-probation-ca"]
+  },
+  {
+    "id": "q14",
+    "user": "liam",
+    "query": "How long is probation in Canada?",
+    "must_include": ["faq:faq-probation-ca"],
+    "must_exclude": ["faq:faq-prova"]
+  },
+  {
+    "id": "q15",
+    "user": "giulia",
+    "query": "Come funziona il congedo parentale in Italia?",
+    "must_include": ["faq:faq-parentale-it"],
+    "must_exclude": ["faq:faq-parental-ca"]
+  },
+  {
+    "id": "q16",
+    "user": "liam",
+    "query": "How do I request parental leave in Canada?",
+    "must_include": ["faq:faq-parental-ca"],
+    "must_exclude": ["faq:faq-parentale-it"]
+  },
+  {
+    "id": "q17",
+    "user": "giulia",
+    "query": "Cosa faccio se perdo il badge?",
+    "must_include": ["faq:faq-badge"],
+    "must_exclude": []
+  },
+  {
+    "id": "q18",
+    "user": "liam",
+    "query": "How do I request training?",
+    "must_include": ["faq:faq-formazione"],
+    "must_exclude": ["policies:fasce-retributive"]
+  },
+  {
+    "id": "q19",
+    "user": "giulia",
+    "query": "Dove trovo la busta paga?",
+    "must_include": ["faq:faq-buste-paga"],
+    "must_exclude": ["policies:ferie-canada"]
+  },
+  {
+    "id": "q20",
+    "user": "liam",
+    "query": "Can I work from another country?",
+    "must_include": ["faq:faq-work-abroad-en"],
+    "must_exclude": ["policies:smart-working-italia", "policies:fasce-retributive"]
+  }
+]

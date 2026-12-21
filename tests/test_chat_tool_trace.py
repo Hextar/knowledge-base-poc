@@ -110,7 +110,9 @@ def test_chat_shows_tools_inside_each_assistant_message() -> None:
     source = CHAT.read_text(encoding="utf-8")
     assert 'if message["role"] == "assistant"' in source or "message['role'] == 'assistant'" in source
     assert "Dietro le quinte" in source
-    assert "summarize_tool_call" in source
+    assert "render_tool_outline" in source
+    assert "Restituiti:" not in source
+    assert "Motivi di esclusione" not in source
     # The global panel after the conversation is gone: the expander lives in the message loop.
     message_loop = source.split("for message in st.session_state", 1)[1]
     after_loop = message_loop.split("question = st.chat_input", 1)[1]

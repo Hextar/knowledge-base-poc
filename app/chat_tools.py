@@ -22,6 +22,10 @@ TOOL_COPY: dict[str, tuple[str, str]] = {
         "Elenco di fonti e strumenti",
         "Elenca le fonti e gli strumenti disponibili per l'utente della sessione.",
     ),
+    "query_records": (
+        "Lettura del contratto",
+        "Legge in tempo reale stipendio, ferie residue e dati contrattuali visibili all'utente della sessione.",
+    ),
 }
 
 REASON_COPY: dict[str, tuple[str, str]] = {
@@ -185,4 +189,6 @@ def _returned_count(payload: dict[str, Any]) -> int:
         return len(payload.get("history") or [])
     if "sources" in payload:
         return len(payload.get("sources") or [])
+    if "records" in payload:
+        return len(payload.get("records") or [])
     return 0

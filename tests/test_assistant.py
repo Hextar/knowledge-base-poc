@@ -2,10 +2,44 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from agent.hr_assistant import ask
 from tests.employee_fixtures import write_employees
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSISTANT = ROOT / "agent" / "hr_assistant.py"
+
+
+def test_assistant_does_not_import_the_chat_package() -> None:
+    source = ASSISTANT.read_text(encoding="utf-8")
+    assert "app.chat" not in source
+    assert "from app." not in source
+
+
+def test_assistant_imports_when_streamlit_puts_the_chat_dir_first_on_sys_path() -> None:
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    probe = f"""
+import sys
+from pathlib import Path
+root = Path({str(ROOT)!r})
+sys.path.insert(0, str(root / "app" / "chat"))
+import agent.hr_assistant as assistant
+assert callable(assistant.ask)
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", probe],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def test_assistant_cites_title_and_version(kb_env: Path) -> None:

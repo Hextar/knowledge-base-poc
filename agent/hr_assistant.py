@@ -11,7 +11,7 @@ from typing import Any
 
 from mcp import Client, StdioServerParameters
 
-from app.chat.format import compact_source_attribution, format_cited_answer, strip_echoed_question
+from agent.format import compact_source_attribution, format_cited_answer, strip_echoed_question
 
 SYSTEM_PROMPT = """Sei l'assistente HR. Usi solo i tool MCP.
 Rispondi nella lingua della domanda.

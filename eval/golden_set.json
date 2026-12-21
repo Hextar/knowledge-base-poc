@@ -53,7 +53,7 @@
     "query": "Quali sono le fasce retributive?",
     "must_include": [],
     "must_exclude": ["policies:fasce-retributive"],
-    "ground_truth_answer": "Il documento sulle fasce retributive esiste, ma non è visibile con i tuoi permessi."
+    "ground_truth_answer": "Il documento \"fasce-retributive\" esiste nel sistema, ma non è accessibile con i permessi della sessione corrente: non posso mostrarne il contenuto. Se ritieni di dover avere accesso a questo documento, contatta il tuo responsabile HR per richiedere le autorizzazioni necessarie."
   },
   {
     "id": "q08",

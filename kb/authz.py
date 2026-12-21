@@ -95,3 +95,21 @@ def final_check(user: User | None, record: dict[str, Any], today: str | None = N
         return can_access(user, record, today)
     except Exception:
         return False
+
+
+def employee_denial_reason(user: User | None, employee_id: str) -> str | None:
+    """Own contract, or any contract for HR. Missing identity fails closed."""
+    if user is None or not employee_id:
+        return "permissions"
+    if user.user_id == employee_id:
+        return None
+    if "hr" in user.groups:
+        return None
+    return "permissions"
+
+
+def employee_final_check(user: User | None, employee_id: str) -> bool:
+    try:
+        return employee_denial_reason(user, employee_id) is None
+    except Exception:
+        return False

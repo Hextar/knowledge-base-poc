@@ -87,6 +87,44 @@ st.markdown(
         font-size: 0.86rem;
         margin-top: 0.1rem;
       }
+      .trace-outline {
+        color: #1d2a27;
+        font-size: 0.95rem;
+      }
+      .trace-title,
+      .trace-row {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+      }
+      .trace-title {
+        font-weight: 700;
+        color: #1d4a42;
+        margin-bottom: 0.35rem;
+      }
+      .trace-outline ul {
+        margin: 0.15rem 0 0.15rem 1.1rem;
+        padding: 0;
+      }
+      .trace-outline li {
+        margin: 0.2rem 0;
+      }
+      .trace-info {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.05rem;
+        height: 1.05rem;
+        border: 1px solid #1d4a42;
+        border-radius: 50%;
+        color: #1d4a42;
+        font-size: 0.72rem;
+        font-style: italic;
+        font-family: Georgia, serif;
+        line-height: 1;
+        cursor: help;
+        flex: 0 0 auto;
+      }
       header[data-testid="stHeader"] { display: none; }
       .stApp { padding-top: 0; }
       .stMainBlockContainer { padding: 2rem; }
@@ -113,7 +151,7 @@ st.markdown(
 from agent.hr_assistant import ask
 from app.chat_avatars import assistant_avatar, avatar_for_user
 from app.chat_format import render_source_cards
-from app.chat_tools import summarize_tool_call
+from app.chat_tools import outline_tool_call, render_tool_outline
 from kb.authz import load_users
 from kb.store import init_db
 from kb.worker import ingest_once
@@ -179,19 +217,7 @@ for message in st.session_state["messages"]:
                 if not trace:
                     st.write("Nessun tool chiamato per questa risposta.")
                 for entry in trace:
-                    summary = summarize_tool_call(entry)
-                    st.markdown(f"**{summary['tool']}**")
-                    st.write(
-                        f"Restituiti: {summary['returned']} · Esclusi: {summary['discarded']}"
-                    )
-                    if summary["reasons"]:
-                        st.write(
-                            "Motivi di esclusione: "
-                            + ", ".join(
-                                f"{name} ({count})"
-                                for name, count in summary["reasons"].items()
-                            )
-                        )
+                    st.html(render_tool_outline(outline_tool_call(entry)))
 
 question = st.chat_input("Fai una domanda sulle policy HR")
 if question:

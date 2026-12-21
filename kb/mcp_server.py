@@ -1,4 +1,4 @@
-"""MCP server: four tools, identity fixed at process start."""
+"""MCP server: identity fixed at process start."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from kb.tools import (
     describe_capabilities,
     get_document_history,
     get_document_tool,
+    query_records,
     search_knowledge,
 )
 
@@ -46,6 +47,12 @@ def get_document_history_tool(doc_id: str) -> dict:
 def describe_capabilities_tool() -> dict:
     """List sources and tools available to the session user."""
     return describe_capabilities()
+
+
+@mcp.tool(name="query_records")
+def query_records_tool(employee_id: str = "") -> dict:
+    """Live-read an employee contract. Empty employee_id returns the session user."""
+    return query_records(employee_id)
 
 
 def main() -> None:

@@ -40,6 +40,17 @@ def test_load_golden_cases_reads_ground_truth() -> None:
     assert "3 giorni" in first["ground_truth_answer"]
 
 
+def test_q07_ground_truth_says_the_document_exists_but_is_hidden() -> None:
+    cases = {case["id"]: case for case in load_golden_cases(GOLDEN)}
+    answer = cases["q07"]["ground_truth_answer"]
+    assert cases["q07"]["user"] == "giulia"
+    assert cases["q07"]["must_include"] == []
+    assert "policies:fasce-retributive" in cases["q07"]["must_exclude"]
+    assert "esiste" in answer
+    assert "permessi" in answer
+    assert "32.000" not in answer
+
+
 def test_q05_ground_truth_is_the_canada_vacation_policy() -> None:
     cases = {case["id"]: case for case in load_golden_cases(GOLDEN)}
     answer = cases["q05"]["ground_truth_answer"]

@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent.hr_assistant import ask
-from app.chat_tools import summarize_tool_call
+from app.chat_tools import outline_tool_call, summarize_tool_call
 
 ROOT = Path(__file__).resolve().parent.parent
 CHAT = ROOT / "app" / "chat.py"
@@ -41,6 +41,40 @@ def test_summarize_tool_call_counts_returned_and_exclusion_reasons() -> None:
     assert summary["returned"] == 1
     assert summary["discarded"] == 3
     assert summary["reasons"] == {"region": 2, "permissions": 1}
+
+
+def test_tool_outline_uses_readable_labels_and_explanations() -> None:
+    outline = outline_tool_call(
+        {
+            "tool": "search_knowledge",
+            "payload": {
+                "results": [{"citation": {"doc_id": "policies:smart-working-canada"}}],
+                "discarded": [
+                    {"doc_id": "policies:smart-working-italia", "reason": "region"},
+                    {"doc_id": "policies:fasce-retributive", "reason": "permissions"},
+                    {"doc_id": "policies:smart-working-italia-2023", "reason": "validity"},
+                    {"doc_id": "policies:ferie-italia", "reason": "region"},
+                ],
+            },
+        }
+    )
+    assert outline["title"] == "Ricerca nella knowledge base"
+    assert outline["help"]
+    assert "search_knowledge" not in outline["title"]
+    labels = [item["label"] for item in outline["items"]]
+    assert any("restituit" in label.lower() for label in labels)
+    assert any("esclus" in label.lower() for label in labels)
+    excluded = next(item for item in outline["items"] if "esclus" in item["label"].lower())
+    child_labels = [child["label"] for child in excluded["children"]]
+    assert any("regione" in label.lower() for label in child_labels)
+    assert any("permess" in label.lower() for label in child_labels)
+    assert any("validità" in label.lower() for label in child_labels)
+    assert all(item.get("help") for item in outline["items"])
+    assert all(child.get("help") for child in excluded["children"])
+    joined = " ".join(child_labels)
+    assert "region (" not in joined
+    assert "permissions (" not in joined
+    assert "validity (" not in joined
 
 
 def test_chat_keeps_tool_trace_on_each_assistant_message() -> None:

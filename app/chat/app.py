@@ -9,8 +9,10 @@ from pathlib import Path
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+_root = str(ROOT)
+if _root in sys.path:
+    sys.path.remove(_root)
+sys.path.insert(0, _root)
 
 st.set_page_config(
     page_title="Assistente HR",
@@ -221,6 +223,16 @@ from kb.worker import ingest_once
 
 os.environ.setdefault("APP_ROOT", str(ROOT))
 os.environ.setdefault("DATA_DIR", str(ROOT / "data"))
+_env_file = ROOT / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text(encoding="utf-8").splitlines():
+        _stripped = _line.strip()
+        if not _stripped or _stripped.startswith("#") or "=" not in _stripped:
+            continue
+        _key, _value = _stripped.split("=", 1)
+        _key = _key.strip()
+        if _key and _key not in os.environ:
+            os.environ[_key] = _value.strip().strip("'").strip('"')
 
 init_db()
 if not st.session_state.get("kb_bootstrapped"):

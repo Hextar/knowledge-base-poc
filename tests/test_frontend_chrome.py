@@ -20,3 +20,13 @@ def test_streamlit_toolbar_is_minimal() -> None:
     assert config.exists()
     text = config.read_text(encoding="utf-8")
     assert 'toolbarMode = "minimal"' in text
+
+
+def test_frontends_put_the_project_root_first_on_sys_path() -> None:
+    for path in FRONTENDS:
+        source = path.read_text(encoding="utf-8")
+        assert "sys.path.remove" in source, (
+            f"{path.name} must move the project root to the front of sys.path "
+            "so app/chat/app.py does not shadow the app package"
+        )
+        assert "sys.path.insert(0" in source

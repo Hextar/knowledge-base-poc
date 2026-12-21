@@ -42,6 +42,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+from app.console_status import source_status_label
 from app.users_admin import known_groups, save_user_groups, users_table
 from kb.config import (
     confirm_deletes_path,
@@ -65,6 +66,13 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+def render_indexed_source_status(name: str) -> None:
+    state = source_state(name)
+    st.markdown(source_status_label(name, state["paused"]))
+    if state["paused"] and state["pause_reason"]:
+        st.caption(state["pause_reason"])
+
+
 tab_fonti, tab_groups, tab_events, tab_status = st.tabs(
     ["FONTI", "GRUPPO UTENTI", "REGISTRO EVENTI", "STATO DELLE FONTI"]
 )
@@ -73,6 +81,7 @@ with tab_fonti:
     tab_policies, tab_faq = st.tabs(["Policy", "FAQ"])
 
     with tab_policies:
+        render_indexed_source_status("policies")
         folder = policies_dir()
         folder.mkdir(parents=True, exist_ok=True)
         files = sorted(path.name for path in folder.glob("*.md"))
@@ -100,6 +109,7 @@ with tab_fonti:
             st.warning(f"Cancellato {selected}. Il riconciliatore toglierà il documento dalla KB.")
 
     with tab_faq:
+        render_indexed_source_status("faq")
         path = faq_path()
         raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"faqs": []}
         edited = st.data_editor(raw.get("faqs") or [], num_rows="dynamic", width="stretch")
@@ -137,7 +147,8 @@ with tab_events:
     st.dataframe(list_events(), width="stretch", height=520)
 
 with tab_status:
-    st.write({name: source_state(name) for name in ("policies", "faq")})
+    for name in ("policies", "faq"):
+        render_indexed_source_status(name)
     if st.button("Esegui riconciliazione"):
         reconcile_request_path().write_text("1", encoding="utf-8")
         st.info("Richiesta di riconciliazione inviata al worker.")

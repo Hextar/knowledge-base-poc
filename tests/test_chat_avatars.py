@@ -8,7 +8,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 USERS = ROOT / "data" / "users.yaml"
-CHAT = ROOT / "app" / "chat.py"
+CHAT = ROOT / "app" / "chat" / "app.py"
 
 
 def _seed_user_ids() -> list[str]:
@@ -17,7 +17,7 @@ def _seed_user_ids() -> list[str]:
 
 
 def test_each_seed_user_has_a_distinct_mocked_avatar() -> None:
-    from app.chat_avatars import avatar_for_user
+    from app.chat.avatars import avatar_for_user
 
     user_ids = _seed_user_ids()
     assert user_ids, "users.yaml must list the demo users"
@@ -31,7 +31,7 @@ def test_each_seed_user_has_a_distinct_mocked_avatar() -> None:
 
 
 def test_unknown_user_gets_a_fallback_avatar(tmp_path: Path) -> None:
-    from app.chat_avatars import avatar_for_user
+    from app.chat.avatars import avatar_for_user
 
     path = Path(avatar_for_user("nuovo-utente", fallback_dir=tmp_path))
     assert path.is_file()
@@ -41,7 +41,7 @@ def test_unknown_user_gets_a_fallback_avatar(tmp_path: Path) -> None:
 
 
 def test_assistant_has_a_mocked_avatar() -> None:
-    from app.chat_avatars import assistant_avatar
+    from app.chat.avatars import assistant_avatar
 
     path = Path(assistant_avatar())
     assert path.is_file()

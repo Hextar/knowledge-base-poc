@@ -8,7 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -210,11 +210,11 @@ st.markdown(
 )
 
 from agent.hr_assistant import ask
-from app.chat_avatars import assistant_avatar, avatar_for_user
-from app.chat_format import format_updated_at, split_cited_display
-from app.chat_identity import identity_option_label
-from app.chat_preview import load_source_preview
-from app.chat_tools import outline_tool_call, render_tool_outline
+from app.chat.avatars import assistant_avatar, avatar_for_user
+from app.chat.format import format_updated_at, split_cited_display
+from app.chat.identity import identity_option_label
+from app.chat.preview import load_source_preview
+from app.chat.tools import outline_tool_call, render_tool_outline
 from kb.authz import load_users
 from kb.store import init_db
 from kb.worker import ingest_once

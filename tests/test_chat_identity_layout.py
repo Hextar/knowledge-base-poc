@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-CHAT = Path(__file__).resolve().parent.parent / "app" / "chat.py"
+CHAT = Path(__file__).resolve().parent.parent / "app" / "chat" / "app.py"
 
 
 def test_identity_avatar_column_is_only_as_wide_as_the_avatar() -> None:

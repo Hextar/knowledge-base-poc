@@ -5,10 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent.hr_assistant import ask
-from app.chat_tools import outline_tool_call, render_tool_outline, summarize_tool_call
+from app.chat.tools import outline_tool_call, render_tool_outline, summarize_tool_call
 
 ROOT = Path(__file__).resolve().parent.parent
-CHAT = ROOT / "app" / "chat.py"
+CHAT = ROOT / "app" / "chat" / "app.py"
 
 
 def test_assistant_returns_the_tools_used_for_the_answer(kb_env: Path) -> None:

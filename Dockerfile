@@ -23,4 +23,4 @@ RUN uv sync --no-dev
 RUN uv run python -c "from kb.pipeline.embed import embed_texts; embed_texts(['warmup italiano english'])"
 
 EXPOSE 8501 8502
-CMD ["uv", "run", "streamlit", "run", "app/chat.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+CMD ["uv", "run", "streamlit", "run", "app/chat/app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]

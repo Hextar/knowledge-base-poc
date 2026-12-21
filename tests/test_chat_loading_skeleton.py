@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-CHAT = Path(__file__).resolve().parent.parent / "app" / "chat.py"
+CHAT = Path(__file__).resolve().parent.parent / "app" / "chat" / "app.py"
 
 
 def test_chat_shows_an_animated_skeleton_while_waiting_for_the_answer() -> None:

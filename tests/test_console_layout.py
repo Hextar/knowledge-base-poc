@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-CONSOLE = Path(__file__).resolve().parent.parent / "app" / "console.py"
+CONSOLE = Path(__file__).resolve().parent.parent / "app" / "console" / "app.py"
 
 
 def test_console_primary_tabs_separate_sources_groups_events_and_status() -> None:

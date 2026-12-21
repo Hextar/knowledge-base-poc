@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from app.chat_preview import load_source_preview
+from app.chat.preview import load_source_preview
 from kb.authz import set_session_user
 from tests.employee_fixtures import write_employees
 
 ROOT = Path(__file__).resolve().parent.parent
-CHAT = ROOT / "app" / "chat.py"
+CHAT = ROOT / "app" / "chat" / "app.py"
 
 
 def test_preview_returns_the_authorized_document(kb_env: Path) -> None:

@@ -6,7 +6,7 @@ import hashlib
 import tempfile
 from pathlib import Path
 
-AVATARS_DIR = Path(__file__).resolve().parent / "avatars"
+AVATARS_DIR = Path(__file__).resolve().parent / "images"
 ASSISTANT_AVATAR = AVATARS_DIR / "assistant.svg"
 
 

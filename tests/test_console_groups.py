@@ -7,7 +7,7 @@ from pathlib import Path
 from kb.authz import load_users, set_session_user
 from kb.tools import get_document_tool
 
-CONSOLE = Path(__file__).resolve().parent.parent / "app" / "console.py"
+CONSOLE = Path(__file__).resolve().parent.parent / "app" / "console" / "app.py"
 
 
 def test_console_edits_groups_directly_instead_of_sara_checkbox() -> None:
@@ -19,7 +19,7 @@ def test_console_edits_groups_directly_instead_of_sara_checkbox() -> None:
 
 
 def test_saving_groups_updates_users_yaml_and_takes_effect(kb_env: Path) -> None:
-    from app.users_admin import save_user_groups, users_table
+    from app.console.users_admin import save_user_groups, users_table
 
     path = kb_env / "users.yaml"
     rows = users_table(path)

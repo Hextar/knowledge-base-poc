@@ -13,7 +13,7 @@ import re
 from mcp import Client, StdioServerParameters
 
 from agent.record_answer import focused_record_answer, format_focused_cited_answer
-from app.chat_format import compact_source_attribution, format_cited_answer, strip_echoed_question
+from app.chat.format import compact_source_attribution, format_cited_answer, strip_echoed_question
 
 SYSTEM_PROMPT = """Sei l'assistente HR. Usi solo i tool MCP.
 Rispondi nella lingua della domanda.

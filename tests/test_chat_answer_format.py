@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent.hr_assistant import ask
-from app.chat_format import (
+from app.chat.format import (
     citation_help,
     compact_source_attribution,
     format_cited_answer,
@@ -15,7 +15,7 @@ from app.chat_format import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
-CHAT = ROOT / "app" / "chat.py"
+CHAT = ROOT / "app" / "chat" / "app.py"
 
 
 def test_quote_passage_drops_the_faq_question_heading() -> None:

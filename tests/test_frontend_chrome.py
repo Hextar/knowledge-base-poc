@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FRONTENDS = (ROOT / "app" / "chat.py", ROOT / "app" / "console.py")
+FRONTENDS = (ROOT / "app" / "chat" / "app.py", ROOT / "app" / "console" / "app.py")
 
 
 def test_frontends_hide_the_streamlit_header() -> None:

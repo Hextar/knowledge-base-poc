@@ -15,7 +15,7 @@ services:
     build: .
     command:
       [
-        "uv", "run", "streamlit", "run", "app/chat.py",
+        "uv", "run", "streamlit", "run", "app/chat/app.py",
         "--server.port", "8501",
         "--server.address", "0.0.0.0",
         "--theme.base", "light",
@@ -41,7 +41,7 @@ services:
     build: .
     command:
       [
-        "uv", "run", "streamlit", "run", "app/console.py",
+        "uv", "run", "streamlit", "run", "app/console/app.py",
         "--server.port", "8502",
         "--server.address", "0.0.0.0",
         "--theme.base", "dark",

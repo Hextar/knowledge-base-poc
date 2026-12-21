@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-CONSOLE = Path(__file__).resolve().parent.parent / "app" / "console.py"
+CONSOLE = Path(__file__).resolve().parent.parent / "app" / "console" / "app.py"
 
 
 def test_console_does_not_write_the_knowledge_base() -> None:

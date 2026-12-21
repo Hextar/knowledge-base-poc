@@ -31,8 +31,8 @@ uv sync
 uv run pytest
 uv run python demo.py
 uv run python -m kb.worker
-uv run streamlit run app/chat.py --server.port 8501
-uv run streamlit run app/console.py --server.port 8502
+uv run streamlit run app/chat/app.py --server.port 8501
+uv run streamlit run app/console/app.py --server.port 8502
 ```
 
 The worker polls every 10 seconds and reconciles every minute. In the console, **Esegui riconciliazione** avoids waiting during a demo.
@@ -58,6 +58,6 @@ The worker polls every 10 seconds and reconciles every minute. In the console, *
 - `kb/store.py`, `kb/search.py`, `kb/authz.py`: SQLite, LanceDB, permissions
 - `kb/mcp_server.py`: search tools plus live `query_records`
 - `agent/hr_assistant.py`: assistant
-- `app/chat.py`: employee chat frontend on port 8501
-- `app/console.py`: admin source console on port 8502
+- `app/chat/`: employee chat frontend on port 8501
+- `app/console/`: admin source console on port 8502
 - `eval/` and `tests/`: golden set and journey checks

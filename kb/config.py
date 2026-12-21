@@ -28,6 +28,10 @@ def faq_path() -> Path:
     return sources_dir() / "faq.json"
 
 
+def employees_path() -> Path:
+    return sources_dir() / "employees.json"
+
+
 def users_path() -> Path:
     return data_dir() / "users.yaml"
 

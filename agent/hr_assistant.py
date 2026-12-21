@@ -34,7 +34,7 @@ Nella citazione riporta solo il passaggio pertinente, non ruolo, ferie e date se
 
 PERSONAL_QUERY = re.compile(
     r"a disposizione|disponibil|residu|rimast|\bleft\b|remaining|"
-    r"stipend|salary|retribuz|\bral\b|contratt|\bpto\b",
+    r"stipend|salary|retribuz|\bral\b|contratt|\bpto\b|mensil|monthly",
     re.IGNORECASE,
 )
 
@@ -260,7 +260,9 @@ def _ensure_quoted_citations(answer: str, sources: list[dict[str, Any]]) -> str:
 
 
 async def ask_async(user_id: str, question: str) -> dict[str, Any]:
-    if os.environ.get("ANTHROPIC_API_KEY"):
+    if PERSONAL_QUERY.search(question):
+        result = await _ask_mcp_only(user_id, question)
+    elif os.environ.get("ANTHROPIC_API_KEY"):
         result = await _ask_claude(user_id, question)
     else:
         result = await _ask_mcp_only(user_id, question)

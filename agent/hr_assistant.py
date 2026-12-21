@@ -10,6 +10,8 @@ from typing import Any
 
 from mcp import Client, StdioServerParameters
 
+from app.chat_format import format_cited_answer
+
 SYSTEM_PROMPT = """Sei l'assistente HR. Usi solo i tool MCP.
 Rispondi nella lingua della domanda.
 Cita ogni affermazione con titolo e versione del documento, nel formato [n].
@@ -72,18 +74,13 @@ async def _ask_mcp_only(user_id: str, question: str) -> dict[str, Any]:
                 "sources": [],
                 "tool_trace": [{"tool": "search_knowledge", "payload": payload}],
             }
-        sources = []
-        lines = []
-        for index, item in enumerate(results, start=1):
-            citation = item["citation"]
-            sources.append(citation)
-            if index == 1:
-                lines.append(
-                    f"{item['text']} [{index}] {citation['title']} v{citation['version']}"
-                )
+        top = results[0]
+        citation = dict(top["citation"])
+        citation["n"] = 1
+        citation["excerpt"] = top.get("text") or ""
         return {
-            "answer": "\n\n".join(lines),
-            "sources": sources,
+            "answer": format_cited_answer(citation["excerpt"], citation, 1),
+            "sources": [citation],
             "tool_trace": [{"tool": "search_knowledge", "payload": payload}],
         }
 

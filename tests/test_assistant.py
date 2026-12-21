@@ -74,13 +74,15 @@ def test_leave_entitlement_prompt_does_not_replace_the_policy() -> None:
 
     assert "search_knowledge" in SYSTEM_PROMPT
     assert "leave_available" in SYSTEM_PROMPT
-    assert "festività" in SYSTEM_PROMPT
+    assert "holidays" in SYSTEM_PROMPT
+    assert "annual entitlement" in SYSTEM_PROMPT
+    assert "Remaining days" in SYSTEM_PROMPT
 
 
 def test_prompt_treats_returned_tool_text_as_already_authorized() -> None:
     from agent.hr_assistant import SYSTEM_PROMPT
 
-    assert "permessi sono già stati applicati" in SYSTEM_PROMPT
+    assert "permissions have already been applied" in SYSTEM_PROMPT
     assert "get_document" in SYSTEM_PROMPT
     assert "discarded" in SYSTEM_PROMPT
 

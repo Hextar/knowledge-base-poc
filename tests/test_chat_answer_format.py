@@ -5,7 +5,15 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent.hr_assistant import ask
-from app.chat_format import format_updated_at, quote_passage, render_source_cards
+from app.chat_format import (
+    citation_help,
+    compact_source_attribution,
+    format_cited_answer,
+    format_updated_at,
+    quote_passage,
+    render_source_cards,
+    split_cited_display,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 CHAT = ROOT / "app" / "chat.py"
@@ -45,6 +53,51 @@ def test_source_cards_show_title_version_and_time() -> None:
     assert "[1]" in html
 
 
+def test_citation_help_keeps_title_version_and_time() -> None:
+    help_text = citation_help(
+        {
+            "title": "Policy smart working Italia",
+            "version": 1,
+            "updated_at": "2026-12-21T11:59:20+00:00",
+        }
+    )
+    assert "Policy smart working Italia" in help_text
+    assert "versione 1" in help_text
+    assert "21 dicembre 2026, 11:59" in help_text
+    assert "2026-12-21T11:59:20+00:00" not in help_text
+
+
+def test_split_cited_display_leaves_a_clickable_marker() -> None:
+    lead, quote, numbers = split_cited_display(
+        "Sì, puoi lavorare dall'estero per un massimo di 10 giorni.\n\n"
+        "> Sì, puoi lavorare dall'estero per un massimo di 10 giorni. Oltre i 10 giorni serve un accordo scritto.\n"
+        ">\n"
+        "> [1]"
+    )
+    assert lead.startswith("Sì, puoi lavorare")
+    assert "accordo scritto" in quote
+    assert "[1]" not in quote
+    assert numbers == [1]
+
+
+def test_quoted_extract_does_not_repeat_the_source_title() -> None:
+    answer = format_cited_answer(
+        "I dipendenti in Italia possono lavorare in smart working fino a 3 giorni a settimana.",
+        {"title": "Policy smart working Italia", "version": 1},
+        1,
+    )
+    assert "[1]" in answer
+    assert "Policy smart working Italia" not in answer
+    compacted = compact_source_attribution(
+        "> I dipendenti possono lavorare in smart working.\n"
+        ">\n"
+        "> — *Policy smart working Italia* · versione 1 [1]"
+    )
+    assert "[1]" in compacted
+    assert "Policy smart working Italia" not in compacted
+    assert "versione 1" not in compacted
+
+
 def test_assistant_answers_directly_and_quotes_the_source(
     kb_env: Path, monkeypatch
 ) -> None:
@@ -56,9 +109,12 @@ def test_assistant_answers_directly_and_quotes_the_source(
     assert "3 giorni" in answer
     assert not answer.lstrip().startswith(question)
     assert ">" in answer
+    assert "[1]" in answer
     top = result["sources"][0]
-    assert top["title"] in answer
-    assert f"versione {top['version']}" in answer or f"v{top['version']}" in answer
+    assert top["title"]
+    assert top["version"] >= 1
+    displayed = compact_source_attribution(answer)
+    assert top["title"] not in displayed
 
 
 def test_chat_renders_markdown_answers_and_source_cards() -> None:

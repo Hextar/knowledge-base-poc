@@ -229,6 +229,7 @@ with st.container(key="identity-row"):
 if st.session_state.get("session_user") != selected:
     st.session_state["session_user"] = selected
     st.session_state["messages"] = []
+    st.session_state.pop("pending_question", None)
 
 if "messages" not in st.session_state:
     st.session_state["messages"] = []

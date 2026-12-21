@@ -58,6 +58,25 @@ def test_assistant_says_when_no_source_exists(kb_env: Path) -> None:
     assert "fonte" in result["answer"].lower() or "knowledge" in result["answer"].lower()
 
 
+def test_vacation_entitlement_searches_the_policy_without_a_model(
+    kb_env: Path, monkeypatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    result = ask("liam", "How many vacation days do I have?")
+    tools = [step.get("tool") for step in result.get("tool_trace") or []]
+    assert tools == ["search_knowledge"]
+    assert result["sources"][0]["doc_id"] != "employees:liam"
+    assert "statutory" in result["answer"].lower() or "15" in result["answer"]
+
+
+def test_leave_entitlement_prompt_does_not_replace_the_policy() -> None:
+    from agent.hr_assistant import SYSTEM_PROMPT
+
+    assert "search_knowledge" in SYSTEM_PROMPT
+    assert "leave_available" in SYSTEM_PROMPT
+    assert "festività" in SYSTEM_PROMPT
+
+
 def test_assistant_without_a_model_cites_the_live_contract(
     kb_env: Path, monkeypatch
 ) -> None:

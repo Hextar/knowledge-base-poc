@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent.hr_assistant import ask
-from app.chat_tools import outline_tool_call, summarize_tool_call
+from app.chat_tools import outline_tool_call, render_tool_outline, summarize_tool_call
 
 ROOT = Path(__file__).resolve().parent.parent
 CHAT = ROOT / "app" / "chat.py"
@@ -75,6 +75,29 @@ def test_tool_outline_uses_readable_labels_and_explanations() -> None:
     assert "region (" not in joined
     assert "permissions (" not in joined
     assert "validity (" not in joined
+
+
+def test_tool_outline_html_is_an_outline_with_info_icons() -> None:
+    html = render_tool_outline(
+        outline_tool_call(
+            {
+                "tool": "search_knowledge",
+                "payload": {
+                    "results": [{"citation": {"doc_id": "policies:smart-working-canada"}}],
+                    "discarded": [
+                        {"doc_id": "policies:smart-working-italia", "reason": "region"},
+                    ],
+                },
+            }
+        )
+    )
+    assert "Ricerca nella knowledge base" in html
+    assert "trace-outline" in html
+    assert "trace-info" in html
+    assert ">i<" in html or ">i</" in html
+    assert "search_knowledge" not in html.split("trace-info", 1)[0]
+    assert "Motivi di esclusione" not in html
+    assert "Restituiti:" not in html
 
 
 def test_chat_keeps_tool_trace_on_each_assistant_message() -> None:

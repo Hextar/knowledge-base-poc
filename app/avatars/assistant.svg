@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Assistente HR">
+  <circle cx="64" cy="64" r="64" fill="#1d4a42"/>
+  <rect x="34" y="40" width="60" height="44" rx="12" fill="#f6f1e8"/>
+  <circle cx="52" cy="60" r="5" fill="#1d4a42"/>
+  <circle cx="76" cy="60" r="5" fill="#1d4a42"/>
+  <path d="M50 74h28" stroke="#1d4a42" stroke-width="4" stroke-linecap="round"/>
+  <rect x="58" y="28" width="12" height="12" rx="3" fill="#d7ebe4"/>
+  <circle cx="64" cy="26" r="4" fill="#f3c969"/>
+</svg>

@@ -15,7 +15,7 @@ COPY agent ./agent
 COPY app ./app
 COPY eval ./eval
 COPY tests ./tests
-COPY demo.py README.md ./
+COPY README.md ./
 COPY .streamlit ./.streamlit
 COPY data ./data
 

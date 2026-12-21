@@ -1,0 +1,143 @@
+"""Admin console frontend: writes only source files and users.yaml, never the KB."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+st.set_page_config(
+    page_title="Console delle fonti",
+    page_icon="🗂️",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
+
+st.markdown(
+    """
+    <style>
+      .stApp { background: #14181f; }
+      h1, h2, h3 { color: #f3c969; font-family: "IBM Plex Sans", sans-serif; letter-spacing: 0.02em; }
+      .admin-banner {
+        background: #1e2530;
+        border-left: 6px solid #f3c969;
+        color: #e8edf2;
+        padding: 0.9rem 1.1rem;
+        margin-bottom: 1rem;
+      }
+      .admin-banner small { color: #9aa7b5; }
+      [data-testid="stDataFrame"] { border: 1px solid #2c3644; }
+      header[data-testid="stHeader"] { display: none; }
+      .stApp { padding-top: 0; }
+      .stMainBlockContainer { padding: 1rem; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+from app.users_admin import known_groups, save_user_groups, users_table
+from kb.config import (
+    confirm_deletes_path,
+    faq_path,
+    policies_dir,
+    reconcile_request_path,
+    users_path,
+)
+from kb.store import init_db, list_events, source_state
+
+os.environ.setdefault("DATA_DIR", str(ROOT / "data"))
+init_db()
+
+st.markdown(
+    """
+    <div class="admin-banner">
+      <strong>Console delle fonti</strong><br>
+      <small>Admin · simula SharePoint, il portale FAQ e Okta. Non scrive nella knowledge base.</small>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+left, right = st.columns([1.4, 1], gap="large")
+
+with left:
+    tab_policies, tab_faq, tab_users = st.tabs(["Policy", "FAQ", "Utenti e gruppi"])
+
+    with tab_policies:
+        folder = policies_dir()
+        folder.mkdir(parents=True, exist_ok=True)
+        files = sorted(path.name for path in folder.glob("*.md"))
+        selected = st.selectbox("Documento", options=["(nuovo)"] + files)
+        if selected == "(nuovo)":
+            filename = st.text_input("Nome file", value="nuova-policy.md")
+            content = st.text_area(
+                "Markdown",
+                height=320,
+                value="---\nid: nuova-policy\ntitle: Nuova policy\nscope: general\nregion: ALL\ngroups:\n  - employees\n---\n\n# Nuova policy\n",
+            )
+        else:
+            filename = selected
+            content = st.text_area(
+                "Markdown",
+                height=320,
+                value=(folder / selected).read_text(encoding="utf-8"),
+            )
+        col_save, col_delete = st.columns(2)
+        if col_save.button("Salva policy", type="primary"):
+            (folder / filename).write_text(content, encoding="utf-8")
+            st.success(f"Scritto {filename} nella cartella delle policy.")
+        if selected != "(nuovo)" and col_delete.button("Cancella policy"):
+            (folder / selected).unlink()
+            st.warning(f"Cancellato {selected}. Il riconciliatore toglierà il documento dalla KB.")
+
+    with tab_faq:
+        path = faq_path()
+        raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"faqs": []}
+        edited = st.data_editor(raw.get("faqs") or [], num_rows="dynamic", use_container_width=True)
+        if st.button("Salva FAQ", type="primary"):
+            path.write_text(json.dumps({"faqs": edited}, ensure_ascii=False, indent=2), encoding="utf-8")
+            st.success("File FAQ aggiornato.")
+
+    with tab_users:
+        users_file = users_path()
+        rows = users_table(users_file)
+        edited = st.data_editor(
+            rows,
+            hide_index=True,
+            num_rows="fixed",
+            disabled=["id", "nome", "paese"],
+            column_config={
+                "id": st.column_config.TextColumn("Utente"),
+                "nome": st.column_config.TextColumn("Nome"),
+                "paese": st.column_config.TextColumn("Paese"),
+                "gruppi": st.column_config.MultiselectColumn(
+                    "Gruppi",
+                    options=known_groups(users_file),
+                    accept_new_options=True,
+                    help="Aggiungi o togli gruppi. Il cambio ha effetto subito.",
+                ),
+            },
+            key="users_groups_editor",
+        )
+        if st.button("Salva gruppi", type="primary"):
+            save_user_groups(users_file, edited)
+            st.success("users.yaml aggiornato. Il cambio di gruppo ha effetto subito.")
+
+with right:
+    st.subheader("Registro eventi")
+    st.dataframe(list_events(), use_container_width=True, height=360)
+    st.subheader("Stato delle fonti")
+    st.write({name: source_state(name) for name in ("policies", "faq")})
+    if st.button("Esegui riconciliazione"):
+        reconcile_request_path().write_text("1", encoding="utf-8")
+        st.info("Richiesta di riconciliazione inviata al worker.")
+    if st.button("Conferma cancellazione di massa"):
+        confirm_deletes_path().write_text("1", encoding="utf-8")
+        st.warning("Conferma inviata: il worker potrà applicare i tombstone.")

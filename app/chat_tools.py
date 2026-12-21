@@ -2,7 +2,70 @@
 
 from __future__ import annotations
 
+import html
 from typing import Any
+
+TOOL_COPY: dict[str, tuple[str, str]] = {
+    "search_knowledge": (
+        "Ricerca nella knowledge base",
+        "Cerca i documenti HR pertinenti alla domanda. Ogni risultato passa dai controlli di permesso, regione e validità.",
+    ),
+    "get_document": (
+        "Apertura del documento",
+        "Apre il testo completo di un documento, se l'utente della sessione può vederlo.",
+    ),
+    "get_document_history": (
+        "Storico delle versioni",
+        "Mostra le versioni di un documento, con data e motivo della sostituzione.",
+    ),
+    "describe_capabilities": (
+        "Elenco di fonti e strumenti",
+        "Elenca le fonti e gli strumenti disponibili per l'utente della sessione.",
+    ),
+}
+
+REASON_COPY: dict[str, tuple[str, str]] = {
+    "region": (
+        "Fuori regione",
+        "Il documento vale per un altro paese o un'altra regione rispetto all'utente della sessione.",
+    ),
+    "permissions": (
+        "Permessi insufficienti",
+        "L'utente non appartiene a un gruppo autorizzato a vedere questo documento.",
+    ),
+    "validity": (
+        "Fuori validità",
+        "Il documento non è in vigore alla data odierna.",
+    ),
+    "stale_version": (
+        "Versione non corrente",
+        "Il passaggio appartiene a una versione precedente del documento e non viene restituito.",
+    ),
+    "superseded": (
+        "Documento sostituito",
+        "Un documento più recente ha sostituito questo testo.",
+    ),
+    "deleted": (
+        "Documento eliminato",
+        "Il documento è stato rimosso dalla fonte.",
+    ),
+    "missing": (
+        "Documento non trovato",
+        "Il documento richiesto non esiste nella knowledge base.",
+    ),
+    "unknown": (
+        "Motivo non specificato",
+        "Il documento è stato escluso, ma il motivo non è stato registrato.",
+    ),
+}
+
+RETURNED_HELP = (
+    "Documenti visibili a questo utente. L'assistente può usarli nella risposta."
+)
+EXCLUDED_HELP = (
+    "Documenti trovati ma scartati da un controllo di accesso, regione o validità. "
+    "Non entrano nella risposta."
+)
 
 
 def summarize_tool_call(entry: dict[str, Any]) -> dict[str, Any]:
@@ -18,6 +81,59 @@ def summarize_tool_call(entry: dict[str, Any]) -> dict[str, Any]:
         "discarded": len(discarded),
         "reasons": reasons,
     }
+
+
+def outline_tool_call(entry: dict[str, Any]) -> dict[str, Any]:
+    summary = summarize_tool_call(entry)
+    tool = summary["tool"]
+    title, help_text = TOOL_COPY.get(
+        tool,
+        (tool.replace("_", " "), "Strumento usato per costruire questa risposta."),
+    )
+    returned = int(summary["returned"])
+    discarded = int(summary["discarded"])
+    children = [
+        {
+            "label": f"{label} ({count})",
+            "help": reason_help,
+        }
+        for reason, count in summary["reasons"].items()
+        for label, reason_help in [_reason_copy(reason)]
+    ]
+    excluded_label = (
+        "Nessun documento escluso"
+        if discarded == 0
+        else _count_label(discarded, "documento escluso", "documenti esclusi")
+    )
+    return {
+        "tool": tool,
+        "title": title,
+        "help": help_text,
+        "items": [
+            {
+                "label": _count_label(returned, "documento restituito", "documenti restituiti"),
+                "help": RETURNED_HELP,
+                "children": [],
+            },
+            {
+                "label": excluded_label,
+                "help": EXCLUDED_HELP,
+                "children": children,
+            },
+        ],
+    }
+
+
+def _reason_copy(reason: str) -> tuple[str, str]:
+    return REASON_COPY.get(
+        reason,
+        (reason.replace("_", " "), "Il documento è stato escluso da un controllo della knowledge base."),
+    )
+
+
+def _count_label(count: int, singular: str, plural: str) -> str:
+    noun = singular if count == 1 else plural
+    return f"{count} {noun}"
 
 
 def _returned_count(payload: dict[str, Any]) -> int:

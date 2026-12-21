@@ -3,6 +3,22 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
+
+MONTHS_IT = (
+    "gennaio",
+    "febbraio",
+    "marzo",
+    "aprile",
+    "maggio",
+    "giugno",
+    "luglio",
+    "agosto",
+    "settembre",
+    "ottobre",
+    "novembre",
+    "dicembre",
+)
 
 
 def quote_passage(text: str, title: str = "", section: str = "") -> str:
@@ -16,6 +32,18 @@ def quote_passage(text: str, title: str = "", section: str = "") -> str:
         while lines and not lines[0].strip():
             lines.pop(0)
     return "\n".join(lines).strip() or (text or "").strip()
+
+
+def format_updated_at(value: str) -> str:
+    raw = (value or "").strip()
+    if not raw:
+        return ""
+    try:
+        parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return raw
+    month = MONTHS_IT[parsed.month - 1]
+    return f"{parsed.day} {month} {parsed.year}, {parsed.strftime('%H:%M')}"
 
 
 def _normalize_heading(value: str) -> str:

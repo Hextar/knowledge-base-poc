@@ -10,7 +10,7 @@ from typing import Any
 
 from mcp import Client, StdioServerParameters
 
-from app.chat_format import format_cited_answer
+from app.chat_format import format_cited_answer, strip_echoed_question
 
 SYSTEM_PROMPT = """Sei l'assistente HR. Usi solo i tool MCP.
 Rispondi nella lingua della domanda.
@@ -163,8 +163,11 @@ async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
 
 async def ask_async(user_id: str, question: str) -> dict[str, Any]:
     if os.environ.get("ANTHROPIC_API_KEY"):
-        return await _ask_claude(user_id, question)
-    return await _ask_mcp_only(user_id, question)
+        result = await _ask_claude(user_id, question)
+    else:
+        result = await _ask_mcp_only(user_id, question)
+    result["answer"] = strip_echoed_question(str(result.get("answer") or ""), question)
+    return result
 
 
 def ask(user_id: str, question: str) -> dict[str, Any]:

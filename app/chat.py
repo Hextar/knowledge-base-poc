@@ -75,6 +75,13 @@ st.markdown(
         box-shadow: none !important;
         cursor: pointer !important;
       }
+      [class*="st-key-cite-"] button p {
+        color: inherit !important;
+      }
+      [class*="st-key-cite-"] button:hover {
+        background: #1d4a42 !important;
+        color: #f6f1e8 !important;
+      }
       .trace-outline {
         color: #1d2a27;
         font-size: 0.95rem;

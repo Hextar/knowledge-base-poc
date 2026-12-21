@@ -162,6 +162,7 @@ st.markdown(
       .st-key-identity-row [data-testid="stHorizontalBlock"] {
         gap: 8px !important;
         align-items: center;
+        flex-wrap: nowrap !important;
       }
       .st-key-identity-row [data-testid="stColumn"]:first-child {
         flex: 0 0 56px !important;
@@ -169,10 +170,44 @@ st.markdown(
         min-width: 56px !important;
         max-width: 56px !important;
       }
+      .st-key-identity-row [data-testid="stColumn"]:nth-child(2) {
+        flex: 1 1 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        min-height: 56px !important;
+        display: flex !important;
+        align-items: center !important;
+      }
+      .st-key-identity-row [data-testid="stColumn"]:nth-child(2) [data-testid="stVerticalBlock"],
+      .st-key-identity-row [data-testid="stColumn"]:nth-child(2) [data-testid="stElementContainer"],
+      .st-key-identity-row [data-testid="stColumn"]:nth-child(2) [data-testid="stMarkdown"],
+      .st-key-identity-row [data-testid="stColumn"]:nth-child(2) [data-testid="stMarkdown"] > div {
+        min-height: 56px !important;
+        height: auto !important;
+        display: flex !important;
+        align-items: center !important;
+      }
+      .st-key-identity-row [data-testid="stColumn"]:last-child {
+        flex: 0 0 auto !important;
+        width: auto !important;
+        min-width: max-content !important;
+        min-height: 56px !important;
+        display: flex !important;
+        align-items: center !important;
+      }
       .st-key-identity-row [data-testid="stFullScreenFrame"],
       .st-key-identity-row [data-testid="stImage"],
       .st-key-identity-row [data-testid="stImageContainer"] {
         width: 56px !important;
+      }
+      .st-key-identity-row [data-testid="stMarkdownContainer"],
+      .st-key-identity-row [data-testid="stMarkdownContainer"] p {
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.35rem;
+        margin: 0;
+        color: #1d2a27;
+        line-height: 1;
       }
     </style>
     """,

@@ -24,12 +24,40 @@ def test_assistant_says_when_no_source_exists(kb_env: Path) -> None:
     assert "fonte" in result["answer"].lower() or "knowledge" in result["answer"].lower()
 
 
-def test_assistant_answers_remaining_leave_from_the_live_record(kb_env: Path) -> None:
+def test_assistant_answers_remaining_leave_from_the_live_record(
+    kb_env: Path, monkeypatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     write_employees(kb_env)
     result = ask("giulia", "Quanto giorni di ferie ho a disposizione?")
+    answer = result["answer"]
+    lead = answer.split(">", 1)[0]
     assert result["sources"]
-    top = result["sources"][0]
-    assert top["doc_id"] == "employees:giulia"
-    assert "12" in result["answer"]
-    assert "8" not in result["answer"]
-    assert "[1]" in result["answer"]
+    assert result["sources"][0]["doc_id"] == "employees:giulia"
+    assert "12" in lead
+    assert "ferie" in lead.lower()
+    assert "8" not in answer
+    assert "42000" not in answer
+    assert "Stipendio" not in answer
+    assert "[1]" in answer
+
+
+def test_assistant_answers_monthly_salary_without_dumping_the_contract(
+    kb_env: Path, monkeypatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    write_employees(kb_env)
+    result = ask("giulia", "quale' il mio stipendio mensile?")
+    answer = result["answer"]
+    lead = answer.split(">", 1)[0]
+    assert result["sources"]
+    assert result["sources"][0]["doc_id"] == "employees:giulia"
+    assert "3.500" in lead or "3500" in lead
+    assert "mensile" in lead.lower()
+    assert "[1]" in answer
+    assert "Giorni di ferie" not in answer
+    assert "Data di inizio" not in answer
+    assert "Ruolo:" not in answer
+    assert "##" not in answer
+    assert "rimborsi" not in answer.lower()
+

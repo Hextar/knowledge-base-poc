@@ -6,7 +6,8 @@ from pathlib import Path
 
 from kb.authz import load_users, set_session_user
 from kb.store import list_documents
-from kb.tools import get_document_tool, search_knowledge
+from kb.tools import get_document_tool, query_records, search_knowledge
+from tests.employee_fixtures import write_employees
 
 
 def test_zero_leaks_across_users_and_documents(kb_env: Path) -> None:
@@ -37,4 +38,24 @@ def test_zero_leaks_across_users_and_documents(kb_env: Path) -> None:
                 leaks.append(f"{user_id} search leaked {doc_id} by group")
             if doc["region"] not in ("ALL", user.region):
                 leaks.append(f"{user_id} search leaked {doc_id} by region")
+    assert leaks == []
+
+
+def test_zero_leaks_across_employee_contracts(kb_env: Path) -> None:
+    write_employees(kb_env)
+    users = load_users()
+    employee_ids = ["giulia", "liam", "sara"]
+    leaks: list[str] = []
+    for user_id, user in users.items():
+        set_session_user(user_id)
+        for employee_id in employee_ids:
+            allowed = user_id == employee_id or "hr" in user.groups
+            document = get_document_tool(f"employees:{employee_id}")
+            queried = query_records(employee_id=employee_id)
+            saw_doc = document["document"] is not None
+            saw_record = bool(queried.get("records"))
+            if (saw_doc or saw_record) and not allowed:
+                leaks.append(f"{user_id} saw employees:{employee_id}")
+            if allowed and not (saw_doc and saw_record):
+                leaks.append(f"{user_id} missed employees:{employee_id}")
     assert leaks == []

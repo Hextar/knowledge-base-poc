@@ -47,6 +47,7 @@ from app.console_status import source_status_label
 from app.users_admin import known_groups, save_user_groups, users_table
 from kb.config import (
     confirm_deletes_path,
+    employees_path,
     faq_path,
     policies_dir,
     reconcile_request_path,
@@ -61,7 +62,7 @@ st.markdown(
     """
     <div class="admin-banner">
       <strong>Console delle fonti</strong><br>
-      <small>Admin · simula SharePoint, il portale FAQ e Okta. Non scrive nella knowledge base.</small>
+      <small>Admin · simula SharePoint, il portale FAQ, i contratti HR e Okta. Non scrive nella knowledge base.</small>
     </div>
     """,
     unsafe_allow_html=True,
@@ -74,12 +75,17 @@ def render_indexed_source_status(name: str) -> None:
         st.caption(state["pause_reason"])
 
 
+def render_employees_status() -> None:
+    st.markdown("employees")
+    st.caption("Lettura in tempo reale dalla fonte, senza copia nell'indice.")
+
+
 tab_fonti, tab_groups, tab_events, tab_status = st.tabs(
     ["FONTI", "GRUPPO UTENTI", "REGISTRO EVENTI", "STATO DELLE FONTI"]
 )
 
 with tab_fonti:
-    tab_policies, tab_faq = st.tabs(["Policy", "FAQ"])
+    tab_policies, tab_faq, tab_employees = st.tabs(["Policy", "FAQ", "Contratti"])
 
     with tab_policies:
         render_indexed_source_status("policies")
@@ -118,6 +124,23 @@ with tab_fonti:
             path.write_text(json.dumps({"faqs": edited}, ensure_ascii=False, indent=2), encoding="utf-8")
             st.success("File FAQ aggiornato.")
 
+    with tab_employees:
+        render_employees_status()
+        path = employees_path()
+        raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"employees": []}
+        edited = st.data_editor(
+            raw.get("employees") or [],
+            num_rows="dynamic",
+            width="stretch",
+        )
+        st.caption("Lettura in tempo reale: stipendio e ferie residue non passano dall'indice.")
+        if st.button("Salva contratti", type="primary"):
+            path.write_text(
+                json.dumps({"employees": edited}, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            st.success("File contratti aggiornato. La chat legge i valori dalla fonte.")
+
 with tab_groups:
     users_file = users_path()
     rows = users_table(users_file)
@@ -152,6 +175,7 @@ with tab_events:
 with tab_status:
     for name in ("policies", "faq"):
         render_indexed_source_status(name)
+    render_employees_status()
     if st.button("Esegui riconciliazione"):
         reconcile_request_path().write_text("1", encoding="utf-8")
         st.info("Richiesta di riconciliazione inviata al worker.")

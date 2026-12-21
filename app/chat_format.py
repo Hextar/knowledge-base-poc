@@ -21,6 +21,7 @@ MONTHS_IT = (
     "novembre",
     "dicembre",
 )
+SENTENCE = re.compile(r"(.+?[.!?])(?:\s|$)")
 
 
 def quote_passage(text: str, title: str = "", section: str = "") -> str:
@@ -34,6 +35,24 @@ def quote_passage(text: str, title: str = "", section: str = "") -> str:
         while lines and not lines[0].strip():
             lines.pop(0)
     return "\n".join(lines).strip() or (text or "").strip()
+
+
+def format_cited_answer(text: str, citation: dict[str, Any], index: int = 1) -> str:
+    passage = quote_passage(
+        text,
+        title=str(citation.get("title") or ""),
+        section=str(citation.get("section") or ""),
+    )
+    lead = _lead_sentence(passage)
+    quote = "\n".join(f"> {line}" if line.strip() else ">" for line in passage.splitlines())
+    title = str(citation.get("title") or "")
+    version = citation.get("version") or ""
+    return (
+        f"{lead}\n\n"
+        f"{quote}\n"
+        f">\n"
+        f"> — *{title}* · versione {version} [{index}]"
+    )
 
 
 def format_updated_at(value: str) -> str:
@@ -68,6 +87,14 @@ def render_source_cards(sources: list[dict[str, Any]]) -> str:
             "</div>"
         )
     return "<div class='source-list'><div class='source-heading'>Fonti</div>" + "".join(cards) + "</div>"
+
+
+def _lead_sentence(passage: str) -> str:
+    text = " ".join(passage.split())
+    match = SENTENCE.match(text)
+    if match:
+        return match.group(1).strip()
+    return text
 
 
 def _normalize_heading(value: str) -> str:

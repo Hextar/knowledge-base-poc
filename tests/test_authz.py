@@ -55,3 +55,23 @@ def test_giulia_cannot_read_salary_bands(kb_env: Path) -> None:
     result = get_document_tool("policies:fasce-retributive")
     assert result["document"] is None
     assert result["discarded"][0]["reason"] == "permissions"
+
+
+def test_sara_search_returns_the_salary_band_figures(kb_env: Path) -> None:
+    set_session_user("sara")
+    result = search_knowledge("Quali sono le fasce retributive?", limit=5)
+    text = "\n".join(item["text"] for item in result["results"])
+    assert "32.000" in text
+    assert "68.000" in text
+    assert {item["citation"]["doc_id"] for item in result["results"]} == {
+        "policies:fasce-retributive"
+    }
+
+    set_session_user("giulia")
+    hidden = search_knowledge("Quali sono le fasce retributive?", limit=5)
+    hidden_text = "\n".join(item["text"] for item in hidden["results"])
+    assert "32.000" not in hidden_text
+    assert any(
+        item.get("doc_id") == "policies:fasce-retributive" and item.get("reason") == "permissions"
+        for item in hidden["discarded"]
+    )

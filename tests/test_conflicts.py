@@ -67,6 +67,37 @@ def test_conduct_faq_is_not_dropped_in_favor_of_the_policy() -> None:
     }
 
 
+def test_sections_of_the_same_document_all_stay() -> None:
+    intro = _row(chunk_id="policy#1#0")
+    bands = _row(chunk_id="policy#1#1")
+    ranked = apply_conflicts([intro, bands], today="2026-12-21")
+    assert [row["chunk_id"] for row in ranked] == ["policy#1#0", "policy#1#1"]
+
+
+def test_every_chunk_of_a_superseded_document_is_dropped() -> None:
+    old_intro = _row(
+        chunk_id="old#1#0",
+        doc_id="policies:smart-working-italia-2023",
+        title="Policy smart working Italia 2023",
+        valid_to="2024-12-31",
+        effective_date="2023-01-01",
+    )
+    old_body = _row(
+        chunk_id="old#1#1",
+        doc_id="policies:smart-working-italia-2023",
+        title="Policy smart working Italia 2023",
+        valid_to="2024-12-31",
+        effective_date="2023-01-01",
+    )
+    new = _row(
+        chunk_id="new#1#0",
+        doc_id="policies:smart-working-italia",
+        supersedes="policies:smart-working-italia-2023",
+    )
+    ranked = apply_conflicts([old_intro, old_body, new], today="2026-12-21")
+    assert [row["doc_id"] for row in ranked] == ["policies:smart-working-italia"]
+
+
 def test_unrelated_questions_do_not_conflict() -> None:
     policy = _row()
     faq = _row(

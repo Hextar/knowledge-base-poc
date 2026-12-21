@@ -82,31 +82,34 @@ def _better(left: dict[str, Any], right: dict[str, Any], today: str) -> tuple[di
 
 
 def apply_conflicts(rows: list[dict[str, Any]], today: str) -> list[dict[str, Any]]:
-    """Drop losers of the conflict rule and annotate winners."""
+    """Drop every chunk of a losing document and annotate the winner.
+
+    Sections of the same document are not in conflict with each other.
+    """
     remaining = list(rows)
     notes: dict[str, list[str]] = {row["chunk_id"]: [] for row in remaining}
-    dropped: set[str] = set()
+    dropped_docs: set[str] = set()
 
     for i, left in enumerate(remaining):
+        if left["doc_id"] in dropped_docs:
+            continue
         for right in remaining[i + 1 :]:
+            if left["doc_id"] in dropped_docs or right["doc_id"] in dropped_docs:
+                continue
             decision = _better(left, right, today)
             if decision is None:
                 continue
             winner, reason = decision
             loser = right if winner is left else left
-            dropped.add(loser["chunk_id"])
+            dropped_docs.add(loser["doc_id"])
             notes[winner["chunk_id"]].append(
                 f"preferito a {loser['title']} ({loser['doc_id']}) per {reason}"
             )
 
     out: list[dict[str, Any]] = []
-    seen_docs: set[str] = set()
     for row in remaining:
-        if row["chunk_id"] in dropped:
+        if row["doc_id"] in dropped_docs:
             continue
-        if row["doc_id"] in seen_docs:
-            continue
-        seen_docs.add(row["doc_id"])
         annotated = dict(row)
         annotated["conflict_notes"] = notes.get(row["chunk_id"], [])
         out.append(annotated)

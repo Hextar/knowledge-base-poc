@@ -62,7 +62,7 @@ def test_vacation_entitlement_searches_the_policy_without_a_model(
     kb_env: Path, monkeypatch
 ) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    result = ask("liam", "How many vacation days do I have?")
+    result = ask("liam", "How many vacation days do I have in Canada?")
     tools = [step.get("tool") for step in result.get("tool_trace") or []]
     assert tools == ["search_knowledge"]
     assert result["sources"][0]["doc_id"] != "employees:liam"

@@ -34,7 +34,7 @@
   {
     "id": "q05",
     "user": "liam",
-    "query": "How many vacation days do I have?",
+    "query": "How many vacation days do I have in Canada?",
     "must_include": ["policies:ferie-canada"],
     "must_exclude": ["policies:ferie-italia"],
     "ground_truth_answer": "In Canada you receive 15 vacation days per year, plus statutory holidays."

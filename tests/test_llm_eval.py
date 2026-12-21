@@ -63,6 +63,7 @@ def test_q05_ground_truth_is_the_canada_vacation_policy() -> None:
     cases = {case["id"]: case for case in load_golden_cases(GOLDEN)}
     answer = cases["q05"]["ground_truth_answer"]
     assert cases["q05"]["user"] == "liam"
+    assert cases["q05"]["query"] == "How many vacation days do I have in Canada?"
     assert cases["q05"]["must_include"] == ["policies:ferie-canada"]
     assert "15" in answer
     assert "statutory" in answer.lower()

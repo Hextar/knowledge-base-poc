@@ -15,7 +15,7 @@ Eval reads a frozen corpus in `eval/data/`: the same sources and `users.yaml` th
 - `must_include`, `must_exclude` for retrieval checks
 - `ground_truth_answer`: the expected factual answer, written from the knowledge-base sources
 
-Question `q05` is the Canada vacation policy: 15 days a year, plus statutory holidays. Remaining days are a different question and come from the live contract. Question `q07` is a permission case: the salary-band document exists, but Giulia cannot read it. The ground truth says it is not visible with her permissions and does not include the reserved figures.
+Question `q05` is the Canada vacation policy: 15 days a year, plus statutory holidays. The question names Canada, the same way `q04` names Italy, so the answer is the policy entitlement. Remaining days are a different question and come from the live contract. Question `q07` is a permission case: the salary-band document exists, but Giulia cannot read it. The ground truth says it is not visible with her permissions and does not include the reserved figures.
 
 ## How the LLM score is computed
 

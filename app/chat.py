@@ -182,6 +182,7 @@ st.markdown(
 from agent.hr_assistant import ask
 from app.chat_avatars import assistant_avatar, avatar_for_user
 from app.chat_format import render_source_cards
+from app.chat_identity import identity_option_label
 from app.chat_tools import outline_tool_call, render_tool_outline
 from kb.authz import load_users
 from kb.store import init_db
@@ -206,25 +207,32 @@ st.markdown(
 )
 
 users = load_users()
-labels = {
-    user_id: f"{user.display_name} ({user.country}, {', '.join(user.groups)})"
-    for user_id, user in users.items()
-}
+user_ids = list(users)
+if st.session_state.get("selected_user") not in users:
+    st.session_state["selected_user"] = user_ids[0] if user_ids else ""
+selected = str(st.session_state.get("selected_user") or "")
 with st.container(key="identity-row"):
-    identity_avatar, identity_select = st.columns(
-        [1, 8],
+    identity_avatar, identity_current, identity_switch = st.columns(
+        [1, 6, 2.4],
         gap="xxsmall",
         vertical_alignment="center",
     )
-    with identity_select:
-        selected = st.selectbox(
-            "Utente",
-            options=list(labels),
-            format_func=lambda user_id: labels[user_id],
-            key="selected_user",
-        )
     with identity_avatar:
         st.image(avatar_for_user(selected), width=56)
+    with identity_current:
+        if selected in users:
+            st.markdown(identity_option_label(users[selected]))
+    with identity_switch:
+        with st.popover("Cambia utente", icon=":material/switch_account:"):
+            for user_id, user in users.items():
+                if st.button(
+                    identity_option_label(user),
+                    key=f"switch-user-{user_id}",
+                    width="stretch",
+                    type="primary" if user_id == selected else "secondary",
+                ):
+                    st.session_state["selected_user"] = user_id
+                    st.rerun()
 
 if st.session_state.get("session_user") != selected:
     st.session_state["session_user"] = selected

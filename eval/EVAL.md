@@ -7,6 +7,8 @@ This folder measures two different things:
 
 ## Golden set
 
+Eval reads a frozen corpus in `eval/data/`: the same sources and `users.yaml` the golden answers were written from. The admin console writes only `data/`, so smoke-testing the platform cannot change retrieval or LLM scores.
+
 `eval/golden_set.json` is the shared question list. Every case has:
 
 - `id`, `user`, `query`
@@ -17,7 +19,7 @@ Question `q07` is a permission case: Giulia asks for salary bands and must not r
 
 ## How the LLM score is computed
 
-1. Ingest the current knowledge base.
+1. Ingest `eval/data/`, not the live console corpus in `data/`.
 2. For each golden question, call `agent.hr_assistant.ask_async` **10 times** by default, with the case user as the session identity. The whole run shares one event loop, and the Anthropic client is closed after each answer.
 3. Strip citations, quote markers, and Markdown from the answer.
 4. Embed the cleaned answer and the ground truth with the same local model used by search (`paraphrase-multilingual-MiniLM-L12-v2`).

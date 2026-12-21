@@ -44,8 +44,9 @@ The walkthrough is in [`DEMO.md`](DEMO.md).
 
 ## Layout
 
-- `data/sources/` and `data/users.yaml`: fake company systems
+- `data/sources/` and `data/users.yaml`: live fake company systems; the console writes here
 - `data/sources/employees.json`: live HR contracts (`id`, role, country, region, contract type, start date, salary, leave entitlement, leave available). The author writes this file.
+- `eval/data/`: frozen copy of the sources and users used by the golden set, journey tests, and LLM evaluation. The console cannot update it.
 - `kb/connectors/`: polling connectors and reconciler
 - `kb/pipeline/`: canonical transform, chunking, embeddings, publication
 - `kb/store.py`, `kb/search.py`, `kb/authz.py`: SQLite, LanceDB, permissions
@@ -53,4 +54,4 @@ The walkthrough is in [`DEMO.md`](DEMO.md).
 - `agent/hr_assistant.py`: assistant
 - `app/chat/`: employee chat frontend on port 8501
 - `app/console/`: admin source console on port 8502
-- `eval/` and `tests/`: golden set, LLM answer evaluation ([`eval/EVAL.md`](eval/EVAL.md)), and journey checks
+- `eval/` and `tests/`: golden set, frozen eval corpus, LLM answer evaluation ([`eval/EVAL.md`](eval/EVAL.md)), and journey checks

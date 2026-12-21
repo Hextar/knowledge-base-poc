@@ -16,6 +16,7 @@ from eval.similarity import answer_similarity
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = Path(__file__).resolve().parent / "golden_set.json"
+EVAL_DATA = Path(__file__).resolve().parent / "data"
 DEFAULT_RUNS = 10
 DEFAULT_THRESHOLD = 0.90
 
@@ -120,20 +121,30 @@ async def evaluate_runs_async(
     return _report(cases, results, runs, threshold)
 
 
+def eval_data_dir() -> Path:
+    return EVAL_DATA
+
+
+def use_eval_data() -> Path:
+    path = eval_data_dir()
+    os.environ["DATA_DIR"] = str(path)
+    os.environ.setdefault("APP_ROOT", str(ROOT))
+    return path
+
+
 def _load_env() -> None:
     os.environ.setdefault("APP_ROOT", str(ROOT))
-    os.environ.setdefault("DATA_DIR", str(ROOT / "data"))
     env_file = ROOT / ".env"
-    if not env_file.exists():
-        return
-    for line in env_file.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith("#") or "=" not in stripped:
-            continue
-        key, value = stripped.split("=", 1)
-        key = key.strip()
-        if key and key not in os.environ:
-            os.environ[key] = value.strip().strip("'").strip('"')
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#") or "=" not in stripped:
+                continue
+            key, value = stripped.split("=", 1)
+            key = key.strip()
+            if key and key not in os.environ:
+                os.environ[key] = value.strip().strip("'").strip('"')
+    use_eval_data()
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -8,3 +8,7 @@ data/kb.db
 data/kb.db-*
 data/lancedb
 data/originals
+eval/data/kb.db
+eval/data/kb.db-*
+eval/data/lancedb
+eval/data/originals

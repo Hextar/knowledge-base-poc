@@ -11,7 +11,7 @@ from kb.store import init_db
 from kb.worker import ingest_once
 
 ROOT = Path(__file__).resolve().parent.parent
-SEED = ROOT / "data"
+SEED = ROOT / "eval" / "data"
 
 
 @pytest.fixture()

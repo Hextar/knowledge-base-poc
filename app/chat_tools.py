@@ -124,6 +124,43 @@ def outline_tool_call(entry: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def render_tool_outline(outline: dict[str, Any]) -> str:
+    items_html = "".join(_render_item(item) for item in outline.get("items") or [])
+    return (
+        "<div class='trace-outline'>"
+        "<div class='trace-title'>"
+        f"<span>{html.escape(str(outline.get('title') or ''))}</span>"
+        f"{_info_icon(str(outline.get('help') or ''))}"
+        "</div>"
+        f"<ul>{items_html}</ul>"
+        "</div>"
+    )
+
+
+def _render_item(item: dict[str, Any]) -> str:
+    children = item.get("children") or []
+    nested = ""
+    if children:
+        nested = "<ul>" + "".join(_render_item(child) for child in children) + "</ul>"
+    return (
+        "<li>"
+        "<div class='trace-row'>"
+        f"<span>{html.escape(str(item.get('label') or ''))}</span>"
+        f"{_info_icon(str(item.get('help') or ''))}"
+        "</div>"
+        f"{nested}"
+        "</li>"
+    )
+
+
+def _info_icon(help_text: str) -> str:
+    escaped = html.escape(help_text, quote=True)
+    return (
+        f"<span class='trace-info' tabindex='0' title='{escaped}' "
+        f"aria-label='{escaped}'>i</span>"
+    )
+
+
 def _reason_copy(reason: str) -> tuple[str, str]:
     return REASON_COPY.get(
         reason,

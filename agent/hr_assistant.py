@@ -12,6 +12,7 @@ import re
 
 from mcp import Client, StdioServerParameters
 
+from agent.record_answer import focused_record_answer, format_focused_cited_answer
 from app.chat_format import compact_source_attribution, format_cited_answer, strip_echoed_question
 
 SYSTEM_PROMPT = """Sei l'assistente HR. Usi solo i tool MCP.
@@ -26,6 +27,9 @@ Mostra solo le fonti che hai davvero usato.
 Per ferie residue, stipendio e dati di contratto usa query_records: legge la fonte in tempo reale.
 Senza employee_id, query_records restituisce il contratto dell'utente della sessione.
 HR può passare employee_id per un altro dipendente. Non inventare l'identità.
+Rispondi solo al fatto chiesto: non elencare tutto il contratto.
+Se chiedono lo stipendio mensile, dividi lo stipendio annuo per 12 e dillo in modo esplicito.
+Nella citazione riporta solo il passaggio pertinente, non ruolo, ferie e date se non richiesti.
 """
 
 PERSONAL_QUERY = re.compile(
@@ -84,10 +88,11 @@ def _tool_text(result: Any) -> str:
     return "\n".join(parts)
 
 
-def _citation_from_record(record: dict[str, Any]) -> dict[str, Any]:
+def _citation_from_record(record: dict[str, Any], question: str = "") -> dict[str, Any]:
     citation = dict(record.get("citation") or {})
     citation["n"] = 1
-    citation["excerpt"] = record.get("text") or ""
+    _lead, excerpt = focused_record_answer(question, record)
+    citation["excerpt"] = excerpt
     return citation
 
 
@@ -100,9 +105,10 @@ async def _ask_mcp_only(user_id: str, question: str) -> dict[str, Any]:
             trace.append({"tool": "query_records", "payload": live_payload})
             records = live_payload.get("records") or []
             if records:
-                citation = _citation_from_record(records[0])
+                lead, excerpt = focused_record_answer(question, records[0])
+                citation = _citation_from_record(records[0], question)
                 return {
-                    "answer": format_cited_answer(citation["excerpt"], citation, 1),
+                    "answer": format_focused_cited_answer(lead, excerpt, 1),
                     "sources": [citation],
                     "tool_trace": trace,
                 }
@@ -187,8 +193,8 @@ async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
                 for record in structured.get("records") or []:
                     citation = record.get("citation")
                     if citation:
-                        packed = dict(citation)
-                        packed["excerpt"] = record.get("text") or ""
+                        packed = _citation_from_record(record, question)
+                        packed["n"] = len(sources) + 1
                         sources.append(packed)
                 tool_results.append(
                     {

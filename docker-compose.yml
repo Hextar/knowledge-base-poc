@@ -1,0 +1,64 @@
+services:
+  worker:
+    build: .
+    command: ["uv", "run", "python", "-m", "kb.worker"]
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /app/data
+      APP_ROOT: /app
+
+  chat:
+    build: .
+    command:
+      [
+        "uv", "run", "streamlit", "run", "app/chat.py",
+        "--server.port", "8501",
+        "--server.address", "0.0.0.0",
+        "--theme.base", "light",
+        "--theme.primaryColor", "#1d4a42",
+        "--theme.backgroundColor", "#f6f1e8",
+        "--theme.secondaryBackgroundColor", "#fffaf3",
+        "--theme.textColor", "#1d2a27",
+      ]
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /app/data
+      APP_ROOT: /app
+    depends_on:
+      - worker
+
+  console:
+    build: .
+    command:
+      [
+        "uv", "run", "streamlit", "run", "app/console.py",
+        "--server.port", "8502",
+        "--server.address", "0.0.0.0",
+        "--theme.base", "dark",
+        "--theme.primaryColor", "#f3c969",
+        "--theme.backgroundColor", "#14181f",
+        "--theme.secondaryBackgroundColor", "#1e2530",
+        "--theme.textColor", "#e8edf2",
+      ]
+    ports:
+      - "8502:8502"
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATA_DIR: /app/data
+      APP_ROOT: /app
+    depends_on:
+      - worker

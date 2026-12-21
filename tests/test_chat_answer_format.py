@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.chat_format import format_updated_at, quote_passage
+from app.chat_format import format_updated_at, quote_passage, render_source_cards
 
 def test_quote_passage_drops_the_faq_question_heading() -> None:
     passage = quote_passage(
@@ -19,3 +19,20 @@ def test_quote_passage_drops_the_faq_question_heading() -> None:
 def test_format_updated_at_is_readable() -> None:
     assert format_updated_at("2026-12-21T11:59:20+00:00") == "21 dicembre 2026, 11:59"
     assert format_updated_at("") == ""
+
+
+def test_source_cards_show_title_version_and_time() -> None:
+    html = render_source_cards(
+        [
+            {
+                "title": "Policy smart working Italia",
+                "version": 1,
+                "updated_at": "2026-12-21T11:59:20+00:00",
+            }
+        ]
+    )
+    assert "Policy smart working Italia" in html
+    assert "versione 1" in html
+    assert "21 dicembre 2026, 11:59" in html
+    assert "2026-12-21T11:59:20+00:00" not in html
+    assert "[1]" in html

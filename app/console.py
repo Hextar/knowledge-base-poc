@@ -42,6 +42,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+from app.chat_identity import country_label
 from app.console_status import source_status_label
 from app.users_admin import known_groups, save_user_groups, users_table
 from kb.config import (
@@ -120,6 +121,8 @@ with tab_fonti:
 with tab_groups:
     users_file = users_path()
     rows = users_table(users_file)
+    for row in rows:
+        row["paese"] = country_label(str(row.get("paese") or ""))
     edited = st.data_editor(
         rows,
         hide_index=True,

@@ -98,6 +98,10 @@ def test_tool_outline_html_is_an_outline_with_info_icons() -> None:
     assert "search_knowledge" not in html.split("trace-info", 1)[0]
     assert "Motivi di esclusione" not in html
     assert "Restituiti:" not in html
+    assert "trace-tip" in html
+    assert "Cerca i documenti HR pertinenti alla domanda" in html
+    assert "Documenti visibili a questo utente" in html
+    assert "Il documento vale per un altro paese" in html
 
 
 def test_chat_keeps_tool_trace_on_each_assistant_message() -> None:
@@ -113,6 +117,8 @@ def test_chat_shows_tools_inside_each_assistant_message() -> None:
     assert "render_tool_outline" in source
     assert "Restituiti:" not in source
     assert "Motivi di esclusione" not in source
+    assert ".trace-info:hover .trace-tip" in source
+    assert ".trace-info:focus .trace-tip" in source
     # The global panel after the conversation is gone: the expander lives in the message loop.
     message_loop = source.split("for message in st.session_state", 1)[1]
     after_loop = message_loop.split("question = st.chat_input", 1)[1]

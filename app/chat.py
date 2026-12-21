@@ -113,6 +113,7 @@ st.markdown(
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        position: relative;
         width: 1.05rem;
         height: 1.05rem;
         border: 1px solid #1d4a42;
@@ -124,6 +125,36 @@ st.markdown(
         line-height: 1;
         cursor: help;
         flex: 0 0 auto;
+      }
+      .trace-tip {
+        display: none;
+        position: absolute;
+        left: 1.35rem;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 30;
+        width: max-content;
+        max-width: 16.5rem;
+        padding: 0.45rem 0.6rem;
+        background: #1d4a42;
+        color: #f6f1e8;
+        border-radius: 8px;
+        font-size: 0.78rem;
+        font-style: normal;
+        font-family: "Source Sans Pro", sans-serif;
+        line-height: 1.35;
+        box-shadow: 0 6px 16px rgba(29, 74, 66, 0.18);
+        white-space: normal;
+      }
+      .trace-info:hover .trace-tip,
+      .trace-info:focus .trace-tip,
+      .trace-info:focus-within .trace-tip {
+        display: block;
+      }
+      [data-testid="stExpander"] details,
+      [data-testid="stExpanderDetails"],
+      [data-testid="stChatMessage"] {
+        overflow: visible !important;
       }
       header[data-testid="stHeader"] { display: none; }
       .stApp { padding-top: 0; }

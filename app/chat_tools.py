@@ -155,9 +155,12 @@ def _render_item(item: dict[str, Any]) -> str:
 
 def _info_icon(help_text: str) -> str:
     escaped = html.escape(help_text, quote=True)
+    visible = html.escape(help_text)
     return (
         f"<span class='trace-info' tabindex='0' title='{escaped}' "
-        f"aria-label='{escaped}'>i</span>"
+        f"aria-label='{escaped}'>i"
+        f"<span class='trace-tip' role='tooltip'>{visible}</span>"
+        "</span>"
     )
 
 

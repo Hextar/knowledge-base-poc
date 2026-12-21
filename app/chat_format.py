@@ -55,6 +55,26 @@ def format_cited_answer(text: str, citation: dict[str, Any], index: int = 1) -> 
     )
 
 
+def strip_echoed_question(answer: str, question: str) -> str:
+    stripped = (answer or "").lstrip()
+    asked = (question or "").strip()
+    if asked and stripped.lower().startswith(asked.lower()):
+        rest = stripped[len(asked) :].lstrip(" \t\n?:.-")
+        return rest or answer
+    return answer
+
+
+def cited_sources(answer: str, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    selected: list[dict[str, Any]] = []
+    for index, source in enumerate(sources, start=1):
+        marker = f"[{source.get('n') or index}]"
+        if marker in (answer or ""):
+            item = dict(source)
+            item["n"] = int(source.get("n") or index)
+            selected.append(item)
+    return selected or list(sources)
+
+
 def format_updated_at(value: str) -> str:
     raw = (value or "").strip()
     if not raw:

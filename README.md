@@ -40,7 +40,7 @@ The worker polls every 10 seconds and reconciles every minute. In the console, *
 
 ## Demo path
 
-The walkthrough is in [`DEMO.md`](DEMO.md).
+The step-by-step test of the running chat and console is in [`docs/USER_JOURNEY.md`](docs/USER_JOURNEY.md). How repeated LLM answers are scored is in [`eval/EVAL.md`](eval/EVAL.md).
 
 ## Layout
 
@@ -54,4 +54,5 @@ The walkthrough is in [`DEMO.md`](DEMO.md).
 - `agent/hr_assistant.py`: assistant
 - `app/chat/`: employee chat frontend on port 8501
 - `app/console/`: admin source console on port 8502
+- `docs/USER_JOURNEY.md`: manual test of the running chat and console
 - `eval/` and `tests/`: golden set, frozen eval corpus, LLM answer evaluation ([`eval/EVAL.md`](eval/EVAL.md)), and journey checks

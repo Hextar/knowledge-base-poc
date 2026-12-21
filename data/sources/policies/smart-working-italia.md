@@ -19,7 +19,7 @@ Policy in vigore per i dipendenti in Italia.
 
 ## Giorni di smart working
 
-I dipendenti in Italia possono lavorare in smart working fino a **3 giorni a settimana**. I restanti giorni si svolgono in sede, salvo diverso accordo con il manager.
+I dipendenti in Italia possono lavorare in smart working fino a **4 giorni a settimana**. I restanti giorni si svolgono in sede, salvo diverso accordo con il manager.
 
 ## Richiesta
 

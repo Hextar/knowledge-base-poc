@@ -130,3 +130,57 @@ def test_evaluate_runs_async_uses_one_awaitable_ask() -> None:
     assert calls["count"] == 3
     assert report["mean_score"] >= 0.90
     assert report["passed"] is True
+
+
+def test_evaluate_runs_async_overlaps_asks_and_keeps_question_order() -> None:
+    import asyncio
+
+    cases = [
+        {
+            "id": "q01",
+            "user": "giulia",
+            "query": "prima",
+            "ground_truth_answer": "risposta uno",
+        },
+        {
+            "id": "q02",
+            "user": "liam",
+            "query": "seconda",
+            "ground_truth_answer": "risposta due",
+        },
+    ]
+    in_flight = 0
+    peak = 0
+
+    async def fake_ask(user_id: str, question: str) -> dict[str, str]:
+        nonlocal in_flight, peak
+        in_flight += 1
+        peak = max(peak, in_flight)
+        await asyncio.sleep(0.05)
+        in_flight -= 1
+        answer = "risposta uno" if user_id == "giulia" else "risposta due"
+        return {"answer": answer}
+
+    report = asyncio.run(evaluate_runs_async(cases, ask=fake_ask, runs=2, concurrency=2))
+    assert peak == 2
+    assert [(item["case_id"], item["run"]) for item in report["results"]] == [
+        ("q01", 1),
+        ("q01", 2),
+        ("q02", 1),
+        ("q02", 2),
+    ]
+    assert report["answers"] == 4
+
+
+def test_evaluate_runs_async_rejects_concurrency_below_one() -> None:
+    import asyncio
+
+    async def fake_ask(user_id: str, question: str) -> dict[str, str]:
+        return {"answer": "unused"}
+
+    try:
+        asyncio.run(evaluate_runs_async([], ask=fake_ask, runs=1, concurrency=0))
+    except ValueError as exc:
+        assert "concurrency" in str(exc)
+    else:
+        raise AssertionError("concurrency below 1 must fail")

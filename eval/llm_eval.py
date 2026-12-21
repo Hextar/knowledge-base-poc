@@ -19,6 +19,7 @@ GOLDEN = Path(__file__).resolve().parent / "golden_set.json"
 EVAL_DATA = Path(__file__).resolve().parent / "data"
 DEFAULT_RUNS = 10
 DEFAULT_THRESHOLD = 0.90
+DEFAULT_CONCURRENCY = 4
 
 AskFn = Callable[[str, str], dict[str, Any]]
 AsyncAskFn = Callable[[str, str], Awaitable[dict[str, Any]]]
@@ -102,22 +103,39 @@ async def evaluate_runs_async(
     ask: AsyncAskFn,
     runs: int = DEFAULT_RUNS,
     threshold: float = DEFAULT_THRESHOLD,
+    concurrency: int = DEFAULT_CONCURRENCY,
 ) -> dict[str, Any]:
     if runs < 1:
         raise ValueError("runs must be at least 1")
-    results: list[dict[str, Any]] = []
+    if concurrency < 1:
+        raise ValueError("concurrency must be at least 1")
+    semaphore = asyncio.Semaphore(concurrency)
     total = len(cases) * runs
     done = 0
-    for case in cases:
-        for run in range(1, runs + 1):
+
+    async def _one(
+        case_index: int, case: dict[str, Any], run: int
+    ) -> tuple[int, int, dict[str, Any]]:
+        nonlocal done
+        async with semaphore:
             payload = await ask(str(case["user"]), str(case["query"]))
-            item = _score_result(case, run, payload)
-            results.append(item)
-            done += 1
-            print(
-                f"{case['id']} run {run}/{runs} score={item['score']:.4f} ({done}/{total})",
-                file=sys.stderr,
-            )
+        item = _score_result(case, run, payload)
+        done += 1
+        print(
+            f"{case['id']} run {run}/{runs} score={item['score']:.4f} ({done}/{total})",
+            file=sys.stderr,
+        )
+        return case_index, run, item
+
+    completed = await asyncio.gather(
+        *[
+            _one(case_index, case, run)
+            for case_index, case in enumerate(cases)
+            for run in range(1, runs + 1)
+        ]
+    )
+    completed.sort(key=lambda row: (row[0], row[1]))
+    results = [item for _, _, item in completed]
     return _report(cases, results, runs, threshold)
 
 
@@ -153,6 +171,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--runs", type=int, default=DEFAULT_RUNS)
     parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD)
+    parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=DEFAULT_CONCURRENCY,
+        help="How many answers to request at once. 1 runs one question at a time.",
+    )
     parser.add_argument("--golden", type=Path, default=GOLDEN)
     parser.add_argument(
         "--limit",
@@ -180,7 +204,11 @@ def main(argv: list[str] | None = None) -> int:
         cases = cases[: args.limit]
     report = asyncio.run(
         evaluate_runs_async(
-            cases, ask=ask_async, runs=args.runs, threshold=args.threshold
+            cases,
+            ask=ask_async,
+            runs=args.runs,
+            threshold=args.threshold,
+            concurrency=args.concurrency,
         )
     )
     print(json.dumps(report, ensure_ascii=False, indent=2))

@@ -20,7 +20,7 @@ Question `q07` is a permission case: Giulia asks for salary bands and must not r
 ## How the LLM score is computed
 
 1. Ingest `eval/data/`, not the live console corpus in `data/`.
-2. For each golden question, call `agent.hr_assistant.ask_async` **10 times** by default, with the case user as the session identity. The whole run shares one event loop, and the Anthropic client is closed after each answer.
+2. For each golden question, call `agent.hr_assistant.ask_async` **10 times** by default, with the case user as the session identity. Up to **4** answers are in flight at once (`--concurrency`). The whole run shares one event loop, and the Anthropic client is closed after each answer. Scoring stays on that loop, and the JSON report is ordered by question, then run.
 3. Strip citations, quote markers, and Markdown from the answer.
 4. Embed the cleaned answer and the ground truth with the same local model used by search (`paraphrase-multilingual-MiniLM-L12-v2`).
 5. Score that pair with cosine similarity, clipped to `[0, 1]`.
@@ -36,6 +36,7 @@ The gate is the overall mean. A single weak question can still pass if the rest 
 uv run python -m eval.llm_eval
 uv run python -m eval.llm_eval --runs 10 --threshold 0.9
 uv run python -m eval.llm_eval --limit 2 --runs 2
+uv run python -m eval.llm_eval --concurrency 1
 ```
 
 Progress for each question and run goes to stderr. The JSON report goes to stdout. The command exits `0` on pass, `1` if the mean is below the threshold, and `2` if the API key is missing.

@@ -51,7 +51,7 @@ def describe_capabilities_tool() -> dict:
 
 @mcp.tool(name="query_records")
 def query_records_tool(employee_id: str = "") -> dict:
-    """Live-read an employee contract. Empty employee_id returns the session user."""
+    """Live-read the authorized employee contract: role, dates, annual and monthly salary, leave."""
     return query_records(employee_id)
 
 

@@ -25,7 +25,12 @@ def test_giulia_reads_her_remaining_leave_live(kb_env: Path) -> None:
     assert record["leave_available"] == 12
     assert record["leave_entitlement"] == 26
     assert record["salary"] == 42000
+    assert record["salary_annual"] == 42000
+    assert record["salary_monthly"] == 3500
+    assert record["salary_payments_per_year"] == 12
     assert "12" in record["text"]
+    assert "42000" in record["text"] or "42.000" in record["text"]
+    assert "3500" in record["text"] or "3.500" in record["text"]
     assert record["citation"]["doc_id"] == "employees:giulia"
     assert record["citation"]["source"] == "employees"
 

@@ -39,11 +39,20 @@ def record_doc_id(employee_id: str) -> str:
     return make_doc_id(SOURCE, employee_id)
 
 
+def salary_monthly(item: dict[str, Any]) -> float | None:
+    salary = item.get("salary")
+    if salary is None or salary == "":
+        return None
+    return round(float(salary) / 12, 2)
+
+
 def format_record(item: dict[str, Any]) -> str:
     name = str(item.get("display_name") or item.get("id") or "")
     currency = str(item.get("salary_currency") or "")
     salary = item.get("salary")
+    monthly = salary_monthly(item)
     salary_text = f"{salary} {currency}".strip()
+    monthly_text = f"{monthly} {currency}".strip() if monthly is not None else ""
     return (
         f"Contratto di {name}\n\n"
         f"## Dati contrattuali\n\n"
@@ -53,7 +62,9 @@ def format_record(item: dict[str, Any]) -> str:
         f"Tipo di contratto: {item.get('contract_type') or ''}\n"
         f"Data di inizio: {item.get('start_date') or ''}\n\n"
         f"## Retribuzione\n\n"
-        f"Stipendio: {salary_text} lordi annui\n\n"
+        f"Stipendio lordo annuo: {salary_text}\n"
+        f"Numero di mensilità: 12\n"
+        f"Stipendio lordo mensile (annuo / 12): {monthly_text}\n\n"
         f"## Ferie\n\n"
         f"Giorni di ferie annuali: {item.get('leave_entitlement')}\n"
         f"Giorni di ferie a disposizione: {item.get('leave_available')}\n"

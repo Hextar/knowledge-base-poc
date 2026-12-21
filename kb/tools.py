@@ -21,6 +21,7 @@ from kb.connectors.employees import (
     get_record,
     load_records,
     record_doc_id,
+    salary_monthly,
     source_updated_at,
 )
 from kb.search import belongs_to_current_version, hybrid_search
@@ -197,6 +198,9 @@ def _authorized_record(user, item: dict[str, Any]) -> dict[str, Any] | None:
         "contract_type": item.get("contract_type") or "",
         "start_date": item.get("start_date") or "",
         "salary": item.get("salary"),
+        "salary_annual": item.get("salary"),
+        "salary_monthly": salary_monthly(item),
+        "salary_payments_per_year": 12,
         "salary_currency": item.get("salary_currency") or "",
         "leave_entitlement": item.get("leave_entitlement"),
         "leave_available": item.get("leave_available"),

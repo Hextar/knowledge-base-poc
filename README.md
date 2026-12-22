@@ -1,6 +1,6 @@
 # HR knowledge base POC
 
-Proof of concept: an HR chatbot that answers from a permissioned knowledge base. Two fake sources (Markdown policies and a JSON FAQ export) are ingested into one canonical model, searched through MCP tools, and kept up to date by polling and a reconciler. Employee contracts live in `data/sources/employees.json` and are read live: salary and remaining leave are never copied into the index.
+Proof of concept: an HR chatbot that answers from a permissioned knowledge base. Three fake sources feed the assistant. Markdown policies and a JSON FAQ export are ingested into one canonical model, searched through MCP tools, and kept up to date by polling and a reconciler. Employee contracts live in `data/sources/employees.json` and are read live: salary and remaining leave are never copied into the index.
 
 ## What it shows
 
@@ -25,6 +25,16 @@ Open the chat at http://localhost:8501 and the admin console at http://localhost
 
 Without an API key the chat still answers from MCP search results and citations.
 
+## Screenshots
+
+Chat as Giulia, asking `Quanti giorni di smart posso fare?`:
+
+![Chat as Giulia asking how many smart-working days she can take](docs/screenshots/chat.png)
+
+Admin console, with the Italian smart-working policy open:
+
+![Admin console showing policies, FAQ, and employee contracts](docs/screenshots/console.png)
+
 ## Local development
 
 ```bash
@@ -45,6 +55,8 @@ The step-by-step test of the running chat and console is in [`docs/USER_JOURNEY.
 ## Layout
 
 - `data/sources/` and `data/users.yaml`: live fake company systems; the console writes here
+- `data/sources/policies/`: Markdown HR policies
+- `data/sources/faq.json`: JSON FAQ export
 - `data/sources/employees.json`: live HR contracts (`id`, role, country, region, contract type, start date, salary, leave entitlement, leave available). The author writes this file.
 - `eval/data/`: frozen copy of the sources and users used by the golden set, journey tests, and LLM evaluation. The console cannot update it.
 - `kb/connectors/`: polling connectors and reconciler

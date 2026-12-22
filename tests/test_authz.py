@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kb.authz import User, denial_reason, final_check, set_session_user
+from kb.authz import User, denial_reason, final_check, history_denial_reason, set_session_user
 from kb.tools import get_document_tool, search_knowledge
 
 
@@ -28,6 +28,24 @@ def test_group_and_region_checks() -> None:
     assert denial_reason(LIAM, italy) == "region"
     assert denial_reason(GIULIA, canada) == "region"
     assert denial_reason(GIULIA, italy) is None
+
+
+def test_history_ignores_expiry_but_keeps_group_and_region_checks() -> None:
+    expired = {
+        "groups": ["employees"],
+        "region": "EU",
+        "deleted": False,
+        "valid_from": "2023-01-01",
+        "valid_to": "2024-12-31",
+    }
+    deleted = {**expired, "deleted": True, "valid_to": ""}
+    salary = {**expired, "groups": ["hr"], "valid_to": ""}
+    canada = {**expired, "region": "CA", "valid_to": ""}
+    assert history_denial_reason(GIULIA, expired, today="2026-12-21") is None
+    assert history_denial_reason(GIULIA, deleted, today="2026-12-21") == "deleted"
+    assert history_denial_reason(GIULIA, salary, today="2026-12-21") == "permissions"
+    assert history_denial_reason(GIULIA, canada, today="2026-12-21") == "region"
+    assert history_denial_reason(None, expired) == "permissions"
 
 
 def test_expired_document_is_denied_for_validity() -> None:

@@ -14,6 +14,8 @@ from kb.authz import (
     employee_denial_reason,
     employee_final_check,
     final_check,
+    history_denial_reason,
+    history_final_check,
     load_users,
 )
 from kb.conflicts import apply_conflicts
@@ -348,11 +350,8 @@ def get_document_history(doc_id: str) -> dict[str, Any]:
             discarded,
         )
         return {"history": [], "discarded": discarded}
-    # History is visible if the user can see the current document, or could see a past version's groups.
-    reason = denial_reason(user, {**doc, "deleted": False, "valid_to": ""})
-    if doc["deleted"]:
-        reason = reason or "deleted"
-    if reason or not final_check(user, {**doc, "deleted": False}):
+    reason = history_denial_reason(user, doc)
+    if reason or not history_final_check(user, doc):
         discarded.append({"doc_id": doc_id, "reason": reason or "permissions"})
         write_audit(user.user_id, "get_document_history", doc_id, [], discarded)
         return {"history": [], "discarded": discarded}

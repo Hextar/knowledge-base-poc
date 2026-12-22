@@ -97,6 +97,27 @@ def final_check(user: User | None, record: dict[str, Any], today: str | None = N
         return False
 
 
+def history_denial_reason(user: User | None, record: dict[str, Any], today: str | None = None) -> str | None:
+    """History stays visible after expiry. Groups, region, start date, and deletion still apply."""
+    visible = dict(record)
+    deleted = bool(visible.get("deleted"))
+    visible["deleted"] = False
+    visible["valid_to"] = ""
+    reason = denial_reason(user, visible, today)
+    if reason:
+        return reason
+    if deleted:
+        return "deleted"
+    return None
+
+
+def history_final_check(user: User | None, record: dict[str, Any], today: str | None = None) -> bool:
+    try:
+        return history_denial_reason(user, record, today) is None
+    except Exception:
+        return False
+
+
 def employee_denial_reason(user: User | None, employee_id: str) -> str | None:
     """Own contract, or any contract for HR. Missing identity fails closed."""
     if user is None or not employee_id:

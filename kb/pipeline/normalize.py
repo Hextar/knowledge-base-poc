@@ -8,6 +8,12 @@ import frontmatter
 
 from kb.models import CanonicalDocument, content_hash, make_doc_id
 
+FAQ_REGION_BY_COUNTRY = {
+    "ALL": "ALL",
+    "IT": "EU",
+    "CA": "CA",
+}
+
 
 def _as_list(value: Any) -> list[str]:
     if value is None:
@@ -57,11 +63,7 @@ def from_faq(item: dict[str, Any]) -> CanonicalDocument:
     answer = str(item.get("answer") or "").strip()
     body = f"## {question}\n\n{answer}".strip()
     country = str(item.get("country") or "ALL")
-    region = str(item.get("region") or ("ALL" if country == "ALL" else country))
-    if country == "IT":
-        region = str(item.get("region") or "EU")
-    if country == "CA":
-        region = str(item.get("region") or "CA")
+    region = str(item.get("region") or FAQ_REGION_BY_COUNTRY.get(country, country))
     return CanonicalDocument(
         doc_id=make_doc_id("faq", source_id),
         source="faq",

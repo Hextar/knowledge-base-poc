@@ -4,7 +4,7 @@ Manual path to test the running POC. Chat is http://localhost:8501, the admin co
 
 Switch identity in the chat with **Cambia utente**. The choice is the session user. Do not put a name, a group, or a region in the question to change who is asking.
 
-The chat reads the live files in `data/sources/` and `data/users.yaml`. Steps 4–7 edit those files. `uv run pytest` and the LLM evaluation do not: they use the frozen copy in `eval/data/`. How that score is computed is in [`eval/EVAL.md`](../eval/EVAL.md).
+The chat reads the live files in `data/sources/` and `data/users.yaml`. Steps 4–7 edit those files. To start the journey again, restore the original mocked data as described in [`RESTORE.md`](RESTORE.md). `uv run pytest` and the LLM evaluation do not use the live files: they use the frozen copy in `eval/data/`. How that score is computed is in [`eval/EVAL.md`](../eval/EVAL.md).
 
 People in the live corpus:
 
@@ -78,7 +78,7 @@ Run **Esegui riconciliazione** again.
 
 Expect the policies source to show as paused. The removed policies stay in the knowledge base. Do not press **Conferma cancellazione di massa** unless you intend to tombstone them.
 
-Restore the policy files before repeating steps 1–5 (`git checkout -- data/sources/policies`). Leave this step for the end of a demo if you want the earlier answers to stay available.
+Restore the original mocked data ([`RESTORE.md`](RESTORE.md)) before repeating steps 1–5. Leave this step for the end of a demo if you want the earlier answers to stay available.
 
 ## 8. Remaining leave is read live
 
@@ -108,4 +108,4 @@ Ask Giulia again, immediately, without waiting for the worker: `Quanti giorni di
 
 Expect **9**. Searching the knowledge base for `45000` or `68000` still returns no employee contract. Salary and remaining leave are never copied into the index.
 
-Set `leave_available` back to `12` when the check is done.
+Set `leave_available` back to `12` when the check is done, or restore the original mocked data ([`RESTORE.md`](RESTORE.md)).

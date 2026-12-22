@@ -30,7 +30,7 @@ These assumptions bound the company, the corpus, and the demo. They are small on
 
 **Three people are enough to exercise authorization.** Giulia is an employee in Italy, Liam is an employee in Canada, and Sara is HR in Italy. That set covers country scope, a reserved HR document, own-versus-other contract reads, and a live group change.
 
-**Fake sources stand in for company systems.** Policies simulate a document store such as SharePoint. The FAQ file simulates a portal export. The employee file simulates the HR system of record. The admin console writes only those files and `users.yaml`. The knowledge base notices changes by polling and reconciliation, the same way production notices source changes through connectors.
+**Fake sources stand in for company systems.** Policies simulate a document store such as SharePoint. The FAQ file simulates a portal export. The employee file simulates the HR system of record. The admin console writes only those files and `users.yaml`. The knowledge base notices changes by polling and reconciliation, the same way production notices source changes through connectors. A restore copies the original snapshot in `seed/` back onto those live files, so a demo can start again after edits and deletes. The steps are in [`RESTORE.md`](RESTORE.md).
 
 **All data is invented and written by hand.** Policies, FAQs, contracts, and users are chosen so the hard cases exist: a superseded Italian smart-working policy, country-specific FAQs, an HR-only salary-band document, and personal leave balances. Tests use a frozen copy in `eval/data/`, so a demo edit cannot change the golden scores.
 

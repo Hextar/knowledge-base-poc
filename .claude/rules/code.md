@@ -1,6 +1,6 @@
-# Codice e dipendenze
+# Code and dependencies
 
-- Python 3.12 con type hint, moduli piccoli secondo la struttura della sezione 8.
-- Nessuna dipendenza fuori dalla tabella della sezione 8 senza chiedere.
-- Nessuna chiave nel codice: solo variabili d'ambiente da `.env`.
-- Per le API di LanceDB, dell'SDK MCP e di Streamlit, controlla la documentazione della versione installata invece di andare a memoria.
+- Python 3.12 with type hints, small modules according to the structure in section 8.
+- No dependencies outside the table in section 8 without asking.
+- No keys in the code: only environment variables from `.env`.
+- For LanceDB, MCP SDK, and Streamlit APIs, check the documentation for the installed version instead of relying on memory.

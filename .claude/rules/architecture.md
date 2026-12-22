@@ -1,8 +1,8 @@
-# Architettura
+# Architecture
 
-- La console scrive solo nelle fonti e in `users.yaml`, mai in `kb.db` o in LanceDB.
-- L'identità dell'utente si fissa all'avvio della sessione e non è mai un argomento dei tool.
-- Ogni risultato passa dal controllo finale in `kb/authz.py`; se il controllo fallisce, il risultato viene scartato (fail closed).
-- L'ID di un documento è `fonte:ID nella fonte`, quello di un chunk è `documento#versione#posizione`; l'hash non entra negli ID.
-- Ogni passo della pipeline è idempotente: rielaborare lo stesso evento produce lo stesso risultato.
-- I chunk che non appartengono alla versione corrente non vengono mai restituiti.
+- The console writes only to sources and to `users.yaml`, never to `kb.db` or LanceDB.
+- The user's identity is fixed at session start and is never a tool argument.
+- Every result goes through the final check in `kb/authz.py`; if the check fails, the result is discarded (fail closed).
+- A document ID is `source:ID in the source`, a chunk ID is `document#version#position`; the hash is not part of the IDs.
+- Every pipeline step is idempotent: reprocessing the same event produces the same result.
+- Chunks that do not belong to the current version are never returned.

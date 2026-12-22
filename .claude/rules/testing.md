@@ -1,6 +1,6 @@
-# Test e consegna
+# Tests and delivery
 
-- Scrivi il test prima del codice, a partire dai passi della user journey.
-- Esegui `uv run pytest` prima di dichiarare finito un passo, e mostra il risultato.
-- Non modificare un test per farlo passare senza dirlo, e non indebolire mai i test sui permessi.
-- Un commit per passo, piccolo e leggibile.
+- Write the test before the code, starting from the user journey steps.
+- Run `uv run pytest` before declaring a step finished, and show the result.
+- Do not modify a test to make it pass without saying so, and never weaken permission tests.
+- One commit per step, small and readable.

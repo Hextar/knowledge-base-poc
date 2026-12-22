@@ -53,6 +53,7 @@ def open_table() -> lancedb.table.Table:
     db = _db()
     if db.table_exists([TABLE]):
         return db.open_table(TABLE)
+    # LanceDB needs a schema row to create the table; delete the placeholder immediately.
     table = db.create_table(TABLE, [_empty_row()])
     table.delete("chunk_id = ''")
     _ensure_fts(table)
@@ -136,6 +137,7 @@ def upsert_chunks(chunks: list[Chunk]) -> None:
 
 
 def mark_current(doc_id: str, version: int) -> None:
+    # Clear is_current on every chunk of the document, then mark only this version.
     table = open_table()
     table.update(where=doc_filter(doc_id), values={"is_current": False})
     table.update(
@@ -159,6 +161,7 @@ def delete_doc_chunks(doc_id: str, keep_version: int | None = None) -> None:
 
 
 def prefilter_sql(region: str, groups: list[str], today: str) -> str:
+    # Coarse filter before ranking. The final authz check still runs on every hit.
     group_list = ", ".join(f"'{_quote(group)}'" for group in groups) or "''"
     return (
         "is_current = true AND "
@@ -176,6 +179,7 @@ def hybrid_search(
     today: str,
     limit: int = 12,
 ) -> list[dict[str, Any]]:
+    """Vector + full-text search, fused with RRF, after a permission prefilter."""
     table = open_table()
     if table.count_rows() == 0:
         return []
@@ -224,6 +228,7 @@ def index_matches_current(doc_id: str, version: int) -> bool:
 
 
 def belongs_to_current_version(row: dict[str, Any]) -> bool:
+    # LanceDB can still hold an older chunk; SQLite is the source of the current version.
     doc = get_document(row["doc_id"])
     if doc is None or doc["deleted"]:
         return False

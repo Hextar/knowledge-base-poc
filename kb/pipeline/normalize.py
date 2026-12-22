@@ -63,6 +63,7 @@ def from_faq(item: dict[str, Any]) -> CanonicalDocument:
     answer = str(item.get("answer") or "").strip()
     body = f"## {question}\n\n{answer}".strip()
     country = str(item.get("country") or "ALL")
+    # FAQ items often omit region; map country to the matching region.
     region = str(item.get("region") or FAQ_REGION_BY_COUNTRY.get(country, country))
     return CanonicalDocument(
         doc_id=make_doc_id("faq", source_id),

@@ -22,6 +22,7 @@ def poll_sources() -> None:
 
 
 def process_pending(max_retries: int = 3) -> int:
+    """Publish queued events. A repeated failure stays pending with last_error."""
     processed = 0
     for event in pending_events():
         last_error = None
@@ -36,6 +37,7 @@ def process_pending(max_retries: int = 3) -> int:
             mark_event_processed(event["id"])
             processed += 1
         else:
+            # Passing error keeps processed_at empty so the next cycle retries.
             mark_event_processed(event["id"], error=last_error)
     return processed
 
@@ -50,8 +52,10 @@ def ingest_once(reconcile: bool = False, confirm_mass_delete: bool = False) -> N
 
 
 def run_cycle(last_reconcile: float) -> float:
+    """Poll, process events, and reconcile when due or when the console asked."""
     confirm_path = confirm_deletes_path()
     request_path = reconcile_request_path()
+    # The console writes these files; the worker is the only process that reads them.
     confirm = confirm_path.exists()
     requested = request_path.exists()
     poll_sources()

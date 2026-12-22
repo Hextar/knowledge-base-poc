@@ -22,6 +22,7 @@ def _header(doc: CanonicalDocument, version: int, section: str) -> str:
 
 
 def split_sections(content: str) -> list[tuple[str, str]]:
+    # Split on ## headings. Text before the first heading becomes the intro chunk.
     matches = list(HEADING.finditer(content))
     if not matches:
         text = content.strip()
@@ -45,6 +46,7 @@ def chunk_document(doc: CanonicalDocument, version: int, updated_at: str) -> lis
     chunks: list[Chunk] = []
     for position, (section, body) in enumerate(split_sections(doc.content)):
         header = _header(doc, version, section)
+        # text includes the metadata header for search; body is the display passage.
         chunks.append(
             Chunk(
                 chunk_id=make_chunk_id(doc.doc_id, version, position),

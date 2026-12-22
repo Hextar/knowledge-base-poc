@@ -51,6 +51,7 @@ def known_groups(path: Path) -> list[str]:
 
 
 def save_user_groups(path: Path, rows: list[dict[str, Any]]) -> None:
+    # Only groups change. Identity fields stay as they are in users.yaml.
     raw = _load(path)
     users = raw.setdefault("users", {})
     for row in rows:

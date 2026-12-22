@@ -11,6 +11,7 @@ from kb.config import EMBED_MODEL, embed_cache_dir
 
 @lru_cache(maxsize=1)
 def _model() -> TextEmbedding:
+    # Load once per process. The cache lives under DATA_DIR so tests stay isolated.
     cache = embed_cache_dir()
     cache.mkdir(parents=True, exist_ok=True)
     return TextEmbedding(model_name=EMBED_MODEL, cache_dir=str(cache))

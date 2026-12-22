@@ -57,6 +57,7 @@ def query_records_tool(employee_id: str = "") -> dict:
 
 def main() -> None:
     init_db()
+    # Identity is fixed for the process. Tools never take a user id argument.
     user_id = os.environ.get("KB_USER_ID")
     if not user_id:
         raise SystemExit("KB_USER_ID must be set before the MCP server starts")

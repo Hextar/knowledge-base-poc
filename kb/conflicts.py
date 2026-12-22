@@ -13,6 +13,7 @@ def _tokens(text: str) -> set[str]:
 
 
 def _same_question(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    # Explicit replacement counts as the same question even if the titles differ.
     if left.get("supersedes") == right["doc_id"] or right.get("supersedes") == left["doc_id"]:
         return True
     left_tokens = _tokens(str(left.get("title") or ""))
@@ -50,6 +51,8 @@ def _better(left: dict[str, Any], right: dict[str, Any], today: str) -> tuple[di
     if not _same_question(left, right):
         return None
 
+    # Tie-break in order: country-specific scope, validity, explicit replacement,
+    # authority, then the later effective date.
     left_scope = 1 if left.get("country") not in ("", "ALL") else 0
     right_scope = 1 if right.get("country") not in ("", "ALL") else 0
     if left_scope != right_scope:
@@ -90,6 +93,7 @@ def apply_conflicts(rows: list[dict[str, Any]], today: str) -> list[dict[str, An
     notes: dict[str, list[str]] = {row["chunk_id"]: [] for row in remaining}
     dropped_docs: set[str] = set()
 
+    # Compare each pair once. A losing document drops all of its chunks.
     for i, left in enumerate(remaining):
         if left["doc_id"] in dropped_docs:
             continue

@@ -20,6 +20,7 @@ def load_env(root: Path | None = None) -> None:
             continue
         key, value = stripped.split("=", 1)
         key = key.strip()
+        # Do not override variables already set in the process environment.
         if key and key not in os.environ:
             os.environ[key] = value.strip().strip("'").strip('"')
 

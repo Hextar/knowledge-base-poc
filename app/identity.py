@@ -20,6 +20,7 @@ def country_flag(country: str) -> str:
     if len(code) != 2 or not code.isalpha():
         return code
     upper = code.upper()
+    # Regional indicator symbols: A maps to 🇦, B to 🇧, and so on.
     return "".join(chr(0x1F1E6 + ord(char) - ord("A")) for char in upper)
 
 

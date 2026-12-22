@@ -28,6 +28,7 @@ CITATION_LINE = re.compile(r"^(?:>\s*)?\[(\d+)\]\s*$")
 
 
 def quote_passage(text: str, title: str = "", section: str = "") -> str:
+    # Drop a repeated title or section heading so the quote starts at the body.
     lines = [line.rstrip() for line in (text or "").strip().splitlines()]
     while lines and not lines[0].strip():
         lines.pop(0)
@@ -52,6 +53,7 @@ def format_cited_answer(text: str, citation: dict[str, Any], index: int = 1) -> 
 
 
 def compact_source_attribution(answer: str) -> str:
+    # Turn "— Title · versione N [1]" lines into a bare [1] marker.
     lines = []
     for line in (answer or "").splitlines():
         match = ATTRIBUTION.match(line.strip())

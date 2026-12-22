@@ -20,6 +20,7 @@ def cosine_similarity(left: list[float], right: list[float]) -> float:
 
 
 def answer_similarity(answer: str, ground_truth: str) -> float:
+    # Exact match after normalization scores 1. Otherwise compare embeddings.
     left = normalize_answer(answer)
     right = normalize_answer(ground_truth)
     if not left or not right:

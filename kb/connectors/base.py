@@ -7,6 +7,7 @@ from kb.store import get_connector_index, has_pending_event, publish_event
 
 
 def emit_upsert(doc: CanonicalDocument, payload: dict) -> str | None:
+    """Queue a create or update unless the document is unchanged or already pending."""
     if has_pending_event(doc.doc_id):
         return None
     previous = get_connector_index(doc.source, doc.source_id)

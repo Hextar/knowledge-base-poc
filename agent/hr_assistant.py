@@ -44,6 +44,7 @@ PERSONAL_QUERY = re.compile(
 
 
 def _server_params(user_id: str) -> StdioServerParameters:
+    # The MCP subprocess inherits this identity. The model never receives it as a tool argument.
     root = os.environ.get("APP_ROOT") or os.getcwd()
     env = {
         "KB_USER_ID": user_id,
@@ -61,6 +62,7 @@ def _server_params(user_id: str) -> StdioServerParameters:
 
 
 def _tool_payload(result: Any) -> dict[str, Any]:
+    # MCP may return structured content, a nested result, or JSON text.
     structured = getattr(result, "structured_content", None)
     if isinstance(structured, dict) and structured:
         if (
@@ -100,6 +102,7 @@ def _citation_from_record(record: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _ask_mcp_only(user_id: str, question: str) -> dict[str, Any]:
+    """Fallback when Claude is unavailable: live records, otherwise the top search hit."""
     async with Client(_server_params(user_id)) as client:
         trace: list[dict[str, Any]] = []
         if PERSONAL_QUERY.search(question):
@@ -137,6 +140,7 @@ async def _ask_mcp_only(user_id: str, question: str) -> dict[str, Any]:
 
 
 async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
+    """Let Claude call MCP tools for up to six rounds, then keep the cited sources."""
     from anthropic import AsyncAnthropic
 
     model = os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-4-5")
@@ -156,6 +160,7 @@ async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
             ]
             messages: list[dict[str, Any]] = [{"role": "user", "content": question}]
             answer = ""
+            # Each round either returns a final answer or more tool calls.
             for _ in range(6):
                 response = await client.messages.create(
                     model=model,
@@ -209,6 +214,7 @@ async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
                 messages.append({"role": "user", "content": tool_results})
             if not answer:
                 answer = "Non ho trovato una fonte nella knowledge base per questa domanda."
+            # Keep the first citation per document, then drop sources the answer did not use.
             unique: list[dict[str, Any]] = []
             seen: set[str] = set()
             for source in sources:
@@ -222,6 +228,7 @@ async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
 
 
 def _sources_used_in_answer(answer: str, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    # Keep sources the answer numbered. If none were numbered, keep the first source.
     used: list[dict[str, Any]] = []
     for index, source in enumerate(sources, start=1):
         if f"[{index}]" in (answer or ""):
@@ -238,6 +245,7 @@ def _sources_used_in_answer(answer: str, sources: list[dict[str, Any]]) -> list[
 
 
 def _ensure_quoted_citations(answer: str, sources: list[dict[str, Any]]) -> str:
+    # If the model omitted [n] or the quoted passage, append them from the tool results.
     if not sources:
         return answer
     quoted = answer
@@ -262,6 +270,7 @@ def _ensure_quoted_citations(answer: str, sources: list[dict[str, Any]]) -> str:
 
 
 async def ask_async(user_id: str, question: str) -> dict[str, Any]:
+    # Prefer Claude. Fall back to MCP-only answers if the API call fails.
     if os.environ.get("ANTHROPIC_API_KEY"):
         try:
             result = await _ask_claude(user_id, question)

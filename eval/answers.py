@@ -12,6 +12,7 @@ SPACE_BEFORE_PUNCT = re.compile(r"\s+([.,;:!?])")
 
 
 def normalize_answer(answer: str) -> str:
+    # Strip citations and quoted sources so similarity scores the factual answer.
     text = SOURCE_BLOCK.sub("", answer or "")
     text = BLOCKQUOTE.sub("", text)
     text = CITATION.sub("", text)

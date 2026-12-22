@@ -16,6 +16,7 @@ SEED = ROOT / "eval" / "data"
 
 @pytest.fixture()
 def kb_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    # Copy the frozen eval corpus so tests never touch live console data.
     data = tmp_path / "data"
     shutil.copytree(SEED / "sources", data / "sources")
     shutil.copy(SEED / "users.yaml", data / "users.yaml")

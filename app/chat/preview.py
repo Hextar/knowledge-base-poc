@@ -9,6 +9,7 @@ from kb.tools import get_document_tool
 
 
 def load_source_preview(user_id: str, doc_id: str) -> dict[str, Any]:
+    # The preview uses the same permission check as the MCP get_document tool.
     set_session_user(user_id or None)
     result = get_document_tool(doc_id)
     document = result.get("document")

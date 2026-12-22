@@ -113,6 +113,7 @@ def format_summary(report: dict[str, Any], *, color: bool) -> str:
 
 
 def eval_log_path(directory: Path, moment: datetime) -> Path:
+    # Two runs in the same second get eval_<stamp>-2, eval_<stamp>-3, and so on.
     stamp = moment.strftime("%Y-%m-%dT%H%M%S")
     candidate = directory / f"eval_{stamp}"
     if not candidate.exists():
@@ -198,6 +199,7 @@ async def evaluate_runs_async(
         raise ValueError("runs must be at least 1")
     if concurrency < 1:
         raise ValueError("concurrency must be at least 1")
+    # Ask concurrently, then sort results back into case and run order.
     semaphore = asyncio.Semaphore(concurrency)
     total = len(cases) * runs
     done = 0
@@ -240,6 +242,7 @@ def eval_data_dir() -> Path:
 
 
 def use_eval_data() -> Path:
+    # Evaluation always reads the frozen corpus, never the live console sources.
     path = eval_data_dir()
     os.environ["DATA_DIR"] = str(path)
     os.environ.setdefault("APP_ROOT", str(ROOT))

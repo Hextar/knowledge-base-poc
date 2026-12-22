@@ -42,6 +42,7 @@ def load_users() -> dict[str, User]:
 
 
 def set_session_user(user_id: str | None) -> None:
+    # Identity is process-local: the MCP server sets it once at start.
     global _SESSION_USER_ID
     _SESSION_USER_ID = user_id
 

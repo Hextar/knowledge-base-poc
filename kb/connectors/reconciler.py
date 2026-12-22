@@ -22,6 +22,7 @@ SOURCES = {
 
 
 def indexed_ids(source: str) -> set[str]:
+    # Include live documents even if the connector index row is missing.
     ids = set(list_connector_ids(source))
     for doc in list_documents(include_deleted=False):
         if doc["source"] == source:
@@ -30,6 +31,11 @@ def indexed_ids(source: str) -> set[str]:
 
 
 def reconcile_source(source: str, confirm_mass_delete: bool = False) -> dict:
+    """Tombstone indexed documents that disappeared from the source.
+
+    If more than half of the indexed IDs vanished, pause the source until the
+    console confirms the mass delete.
+    """
     module = SOURCES[source]
     present = module.list_source_ids()
     indexed = indexed_ids(source)
@@ -66,6 +72,7 @@ def reconcile_source(source: str, confirm_mass_delete: bool = False) -> dict:
     for source_id in missing:
         doc_id = make_doc_id(source, source_id)
         if has_pending_event(doc_id):
+            # A delete (or other event) is already queued; do not enqueue a second one.
             tombstones.append(doc_id)
             continue
         publish_event(doc_id, source, "delete", {"source_id": source_id, "via": "reconciler"})

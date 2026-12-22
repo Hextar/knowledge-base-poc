@@ -89,6 +89,31 @@ def test_prompt_treats_returned_tool_text_as_already_authorized() -> None:
     assert "Chunks of the same document share that n" in SYSTEM_PROMPT
 
 
+def test_hr_can_ask_for_another_employee_salary_without_a_model(
+    kb_env: Path, monkeypatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    write_employees(kb_env)
+    result = ask("sara", "Qual è lo stipendio di Giulia?")
+    assert result["sources"]
+    assert result["sources"][0]["doc_id"] == "employees:giulia"
+    assert "42000" in result["answer"] or "42.000" in result["answer"]
+    assert "55000" not in result["answer"]
+    tools = [step.get("tool") for step in result.get("tool_trace") or []]
+    assert "query_records" in tools
+
+
+def test_employee_asking_for_another_salary_is_refused_without_a_model(
+    kb_env: Path, monkeypatch
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    write_employees(kb_env)
+    result = ask("giulia", "Qual è lo stipendio di Liam?")
+    assert "68000" not in result["answer"]
+    assert "68.000" not in result["answer"]
+    assert all(source.get("doc_id") != "employees:liam" for source in result["sources"])
+
+
 def test_assistant_without_a_model_cites_the_live_contract(
     kb_env: Path, monkeypatch
 ) -> None:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from typing import Any
 
@@ -25,6 +26,42 @@ def get_record(employee_id: str) -> dict[str, Any] | None:
         if str(item.get("id") or "") == employee_id:
             return item
     return None
+
+
+def resolve_employee_ref(value: str) -> str | None:
+    """Map an employee id or display name to the canonical employee id."""
+    needle = (value or "").strip()
+    if not needle:
+        return None
+    records = load_records()
+    for item in records:
+        employee_id = str(item.get("id") or "")
+        if employee_id == needle:
+            return employee_id
+    lowered = needle.casefold()
+    matches: list[str] = []
+    for item in records:
+        employee_id = str(item.get("id") or "")
+        name = str(item.get("display_name") or "")
+        if employee_id.casefold() == lowered or name.casefold() == lowered:
+            matches.append(employee_id)
+    if len(matches) == 1:
+        return matches[0]
+    return None
+
+
+def employee_ids_in_text(text: str) -> list[str]:
+    """Return employee ids whose id or display name appears as a whole word."""
+    found: list[str] = []
+    blob = text or ""
+    for item in load_records():
+        employee_id = str(item.get("id") or "")
+        name = str(item.get("display_name") or "")
+        tokens = [token for token in (employee_id, name) if token]
+        if any(re.search(rf"\b{re.escape(token)}\b", blob, re.IGNORECASE) for token in tokens):
+            if employee_id and employee_id not in found:
+                found.append(employee_id)
+    return found
 
 
 def source_updated_at() -> str:

@@ -59,6 +59,23 @@ def test_hr_can_read_every_contract(kb_env: Path) -> None:
     assert "68000" in liam["document"]["content"] or "68.000" in liam["document"]["content"]
 
 
+def test_hr_can_query_another_contract_by_display_name(kb_env: Path) -> None:
+    write_employees(kb_env)
+    set_session_user("sara")
+    giulia = query_records(employee_id="Giulia")
+    assert _record_ids(giulia) == ["giulia"]
+    assert giulia["records"][0]["salary"] == 42000
+    assert giulia["records"][0]["citation"]["doc_id"] == "employees:giulia"
+
+
+def test_employee_query_by_another_display_name_is_denied(kb_env: Path) -> None:
+    write_employees(kb_env)
+    set_session_user("giulia")
+    hidden = query_records(employee_id="Liam")
+    assert hidden["records"] == []
+    assert hidden["discarded"][0]["reason"] == "permissions"
+
+
 def test_live_read_sees_source_change_without_ingest(kb_env: Path) -> None:
     path = write_employees(kb_env)
     set_session_user("giulia")

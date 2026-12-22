@@ -51,7 +51,11 @@ def describe_capabilities_tool() -> dict:
 
 @mcp.tool(name="query_records")
 def query_records_tool(employee_id: str = "") -> dict:
-    """Live-read remaining leave, salary, and contract fields. Not the company vacation policy."""
+    """Live-read remaining leave, salary, and contract fields. Not the company vacation policy.
+
+    Empty employee_id returns the session user's contract. HR may pass another
+    employee id or display name.
+    """
     return query_records(employee_id)
 
 

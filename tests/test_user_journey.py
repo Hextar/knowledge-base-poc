@@ -10,7 +10,7 @@ import yaml
 from kb.authz import set_session_user
 from kb.connectors.reconciler import reconcile_all
 from kb.store import get_document, list_events, list_versions, source_state
-from kb.tools import get_document_history, get_document_tool, search_knowledge
+from kb.tools import get_document_history, get_document_tool, query_records, search_knowledge
 from kb.worker import ingest_once, process_pending
 
 
@@ -121,3 +121,15 @@ def test_step7_mass_delete_pauses_source(kb_env: Path) -> None:
     assert source_state("policies")["paused"] is True
     remaining = get_document("policies:ferie-italia")
     assert remaining is not None and remaining["deleted"] is False
+
+
+def test_step9_hr_reads_another_contract_by_name(kb_env: Path) -> None:
+    set_session_user("sara")
+    result = query_records(employee_id="Giulia")
+    records = result.get("records") or []
+    assert [item["employee_id"] for item in records] == ["giulia"]
+    assert records[0]["citation"]["doc_id"] == "employees:giulia"
+    set_session_user("giulia")
+    hidden = query_records(employee_id="Liam")
+    assert hidden["records"] == []
+    assert hidden["discarded"][0]["reason"] == "permissions"

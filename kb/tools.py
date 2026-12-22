@@ -24,6 +24,7 @@ from kb.connectors.employees import (
     get_record,
     load_records,
     record_doc_id,
+    resolve_employee_ref,
     salary_monthly,
     source_updated_at,
 )
@@ -282,7 +283,8 @@ def query_records(employee_id: str = "") -> dict[str, Any]:
         write_audit("anonymous", "query_records", employee_id, [], [{"reason": "permissions"}])
         return {"records": [], "discarded": [{"reason": "permissions"}]}
 
-    target = (employee_id or "").strip() or user.user_id
+    raw = (employee_id or "").strip()
+    target = (resolve_employee_ref(raw) or raw) if raw else user.user_id
     doc_id = record_doc_id(target)
     reason = employee_denial_reason(user, target)
     if reason or not employee_final_check(user, target):

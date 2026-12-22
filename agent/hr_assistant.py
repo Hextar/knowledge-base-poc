@@ -11,6 +11,7 @@ from typing import Any
 
 from mcp import Client, StdioServerParameters
 
+from kb.connectors.employees import employee_ids_in_text, resolve_employee_ref
 from agent.format import (
     compact_source_attribution,
     format_cited_answer,
@@ -39,6 +40,8 @@ How many vacation days a country grants, and the holidays, are in the policy: us
 If the question asks how many vacation days a person has, answer with the annual entitlement and the holidays from that country's policy.
 Remaining days only if the question asks how many are left. query_records does not replace the policy. leave_available is only the personal remaining balance.
 Without employee_id, query_records returns the session user's contract.
+When the question names another employee, call query_records with that person's name or id.
+If the question is about another person, do not answer from the session user's contract.
 HR may pass employee_id for another employee. Do not invent the identity.
 Use the structured record fields (salary_annual, salary_monthly, leave_available, etc.).
 Answer the question with those data. Do not list fields that are not needed.
@@ -176,12 +179,27 @@ def _annotate_tool_payload(payload: dict[str, Any], index: _CitationIndex) -> di
     return annotated
 
 
+def _query_records_args(
+    user_id: str,
+    question: str,
+    employee_id: str = "",
+) -> dict[str, str]:
+    # A question that names another employee must not fall back to the session contract.
+    requested = (employee_id or "").strip()
+    if requested:
+        return {"employee_id": resolve_employee_ref(requested) or requested}
+    others = [item for item in employee_ids_in_text(question) if item != user_id]
+    if len(others) == 1:
+        return {"employee_id": others[0]}
+    return {}
+
+
 async def _ask_mcp_only(user_id: str, question: str) -> dict[str, Any]:
     """Fallback when Claude is unavailable: live records, otherwise the top search hit."""
     async with Client(_server_params(user_id)) as client:
         trace: list[dict[str, Any]] = []
         if PERSONAL_QUERY.search(question):
-            live = await client.call_tool("query_records", {})
+            live = await client.call_tool("query_records", _query_records_args(user_id, question))
             live_payload = _tool_payload(live)
             trace.append({"tool": "query_records", "payload": live_payload})
             records = live_payload.get("records") or []
@@ -191,6 +209,13 @@ async def _ask_mcp_only(user_id: str, question: str) -> dict[str, Any]:
                 return {
                     "answer": format_cited_answer(citation["excerpt"], citation, 1),
                     "sources": [citation],
+                    "tool_trace": trace,
+                }
+            discarded = live_payload.get("discarded") or []
+            if any(item.get("reason") == "permissions" for item in discarded):
+                return {
+                    "answer": "Non hai i permessi per leggere questo contratto.",
+                    "sources": [],
                     "tool_trace": trace,
                 }
         search = await client.call_tool("search_knowledge", {"query": question, "limit": 5})
@@ -253,9 +278,16 @@ async def _ask_claude(user_id: str, question: str) -> dict[str, Any]:
                 messages.append({"role": "assistant", "content": response.content})
                 tool_results = []
                 for call in tool_uses:
-                    result = await mcp_client.call_tool(call.name, call.input or {})
+                    arguments = dict(call.input or {})
+                    if call.name == "query_records":
+                        arguments = _query_records_args(
+                            user_id,
+                            question,
+                            str(arguments.get("employee_id") or ""),
+                        )
+                    result = await mcp_client.call_tool(call.name, arguments)
                     structured = _tool_payload(result)
-                    trace.append({"tool": call.name, "input": call.input, "payload": structured})
+                    trace.append({"tool": call.name, "input": arguments, "payload": structured})
                     for item in structured.get("results") or []:
                         citation = item.get("citation")
                         if citation:

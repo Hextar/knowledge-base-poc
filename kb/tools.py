@@ -8,6 +8,7 @@ from typing import Any
 import re
 
 from kb.authz import (
+    User,
     current_user,
     denial_reason,
     employee_denial_reason,
@@ -66,37 +67,38 @@ def _citation(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def search_knowledge(query: str, limit: int = 5) -> dict[str, Any]:
-    user = current_user()
-    discarded: list[dict[str, Any]] = []
-    returned: list[dict[str, Any]] = []
-    if user is None:
-        write_audit("anonymous", "search_knowledge", query, [], [{"reason": "permissions"}])
-        return {"results": [], "discarded": [{"reason": "permissions"}]}
+def _hydrate_candidate(row: dict[str, Any]) -> dict[str, Any]:
+    record = dict(row)
+    doc = get_document(row["doc_id"])
+    if doc:
+        record.update(
+            {
+                "groups": doc["groups"],
+                "region": doc["region"],
+                "valid_from": doc["valid_from"],
+                "valid_to": doc["valid_to"],
+                "deleted": doc["deleted"],
+                "version": doc["current_version"],
+                "title": doc["title"],
+                "authority": doc["authority"],
+                "supersedes": doc["supersedes"],
+                "effective_date": doc["effective_date"],
+                "country": doc["country"],
+                "scope": doc["scope"],
+                "updated_at": doc["updated_at"],
+            }
+        )
+    return record
 
-    candidates = hybrid_search(query, user.region, list(user.groups), _today(), limit=max(limit * 6, 24))
+
+def _authorize_candidates(
+    user: User,
+    candidates: list[dict[str, Any]],
+    discarded: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     visible: list[dict[str, Any]] = []
     for row in candidates:
-        doc = get_document(row["doc_id"])
-        record = dict(row)
-        if doc:
-            record.update(
-                {
-                    "groups": doc["groups"],
-                    "region": doc["region"],
-                    "valid_from": doc["valid_from"],
-                    "valid_to": doc["valid_to"],
-                    "deleted": doc["deleted"],
-                    "version": doc["current_version"],
-                    "title": doc["title"],
-                    "authority": doc["authority"],
-                    "supersedes": doc["supersedes"],
-                    "effective_date": doc["effective_date"],
-                    "country": doc["country"],
-                    "scope": doc["scope"],
-                    "updated_at": doc["updated_at"],
-                }
-            )
+        record = _hydrate_candidate(row)
         if not belongs_to_current_version(row):
             discarded.append({"doc_id": row["doc_id"], "reason": "stale_version"})
             continue
@@ -108,11 +110,21 @@ def search_knowledge(query: str, limit: int = 5) -> dict[str, Any]:
             discarded.append({"doc_id": row["doc_id"], "reason": "permissions"})
             continue
         visible.append(record)
+    return visible
 
+
+def _rank_visible(query: str, visible: list[dict[str, Any]]) -> list[dict[str, Any]]:
     visible.sort(key=lambda row: _lexical_score(query, row), reverse=True)
     ranked = apply_conflicts(visible, _today())
     ranked.sort(key=lambda row: _lexical_score(query, row), reverse=True)
-    # Drop superseded documents even if the validity filter already ran.
+    return ranked
+
+
+def _drop_superseded(
+    ranked: list[dict[str, Any]],
+    discarded: list[dict[str, Any]],
+    query: str,
+) -> list[dict[str, Any]]:
     superseded = {
         doc["supersedes"]
         for doc in list_documents()
@@ -126,7 +138,10 @@ def search_knowledge(query: str, limit: int = 5) -> dict[str, Any]:
         if _lexical_score(query, row) <= 0:
             continue
         filtered.append(row)
+    return filtered
 
+
+def _record_hidden_documents(user: User, discarded: list[dict[str, Any]]) -> None:
     seen_discarded = {(item.get("doc_id"), item.get("reason")) for item in discarded}
     for doc in list_documents():
         reason = denial_reason(user, doc)
@@ -138,7 +153,14 @@ def search_knowledge(query: str, limit: int = 5) -> dict[str, Any]:
         discarded.append({"doc_id": doc["doc_id"], "reason": reason})
         seen_discarded.add(key)
 
-    for row in filtered[:limit]:
+
+def _present_results(
+    user: User,
+    rows: list[dict[str, Any]],
+    discarded: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    returned: list[dict[str, Any]] = []
+    for row in rows:
         if not final_check(user, row):
             discarded.append({"doc_id": row["doc_id"], "reason": "permissions"})
             continue
@@ -151,6 +173,22 @@ def search_knowledge(query: str, limit: int = 5) -> dict[str, Any]:
                 "region": row.get("region"),
             }
         )
+    return returned
+
+
+def search_knowledge(query: str, limit: int = 5) -> dict[str, Any]:
+    user = current_user()
+    discarded: list[dict[str, Any]] = []
+    if user is None:
+        write_audit("anonymous", "search_knowledge", query, [], [{"reason": "permissions"}])
+        return {"results": [], "discarded": [{"reason": "permissions"}]}
+
+    candidates = hybrid_search(query, user.region, list(user.groups), _today(), limit=max(limit * 6, 24))
+    visible = _authorize_candidates(user, candidates, discarded)
+    ranked = _rank_visible(query, visible)
+    filtered = _drop_superseded(ranked, discarded, query)
+    _record_hidden_documents(user, discarded)
+    returned = _present_results(user, filtered[:limit], discarded)
 
     write_audit(
         user.user_id,
@@ -183,7 +221,7 @@ def _live_employee_document(employee_id: str) -> dict[str, Any] | None:
     }
 
 
-def _authorized_record(user, item: dict[str, Any]) -> dict[str, Any] | None:
+def _authorized_record(user: User, item: dict[str, Any]) -> dict[str, Any] | None:
     employee_id = str(item.get("id") or "")
     if employee_denial_reason(user, employee_id) or not employee_final_check(user, employee_id):
         return None

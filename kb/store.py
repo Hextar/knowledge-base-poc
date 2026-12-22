@@ -216,6 +216,19 @@ def publish_event(
         return int(cur.lastrowid)
 
 
+def has_pending_event(doc_id: str) -> bool:
+    with connect() as conn:
+        row = conn.execute(
+            """
+            SELECT 1 FROM events
+            WHERE doc_id = ? AND processed_at IS NULL
+            LIMIT 1
+            """,
+            (doc_id,),
+        ).fetchone()
+    return row is not None
+
+
 def pending_events() -> list[dict[str, Any]]:
     with connect() as conn:
         rows = conn.execute(

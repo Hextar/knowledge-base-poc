@@ -6,7 +6,7 @@ from kb.config import MASS_DELETE_RATIO
 from kb.connectors import faq, policies
 from kb.models import make_doc_id
 from kb.store import (
-    delete_connector_index,
+    has_pending_event,
     list_connector_ids,
     list_documents,
     publish_event,
@@ -65,8 +65,10 @@ def reconcile_source(source: str, confirm_mass_delete: bool = False) -> dict:
     tombstones: list[str] = []
     for source_id in missing:
         doc_id = make_doc_id(source, source_id)
+        if has_pending_event(doc_id):
+            tombstones.append(doc_id)
+            continue
         publish_event(doc_id, source, "delete", {"source_id": source_id, "via": "reconciler"})
-        delete_connector_index(source, source_id)
         tombstones.append(doc_id)
 
     if confirm_mass_delete:

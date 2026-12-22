@@ -17,8 +17,10 @@ from kb.search import (
 )
 from kb.store import (
     connect,
+    delete_connector_index,
     get_document,
     transaction,
+    upsert_connector_index,
     utcnow,
 )
 
@@ -89,6 +91,7 @@ def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str,
         and existing["content_hash"] == doc.content_hash
         and existing["metadata_hash"] == meta_hash
     ):
+        _record_published(doc)
         return {"status": "unchanged", "version": existing["current_version"]}
 
     if (
@@ -129,6 +132,7 @@ def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str,
                 "updated_at": now,
             },
         )
+        _record_published(doc)
         return {"status": "metadata", "version": existing["current_version"]}
 
     version = 1 if existing is None or existing["deleted"] else int(existing["current_version"]) + 1
@@ -166,7 +170,18 @@ def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str,
 
     mark_current(doc.doc_id, version)
     delete_doc_chunks(doc.doc_id, keep_version=version)
+    _record_published(doc)
     return {"status": "published", "version": version}
+
+
+def _record_published(doc: CanonicalDocument) -> None:
+    upsert_connector_index(
+        doc.source,
+        doc.source_id,
+        doc.doc_id,
+        doc.content_hash,
+        metadata_hash(doc.metadata_payload()),
+    )
 
 
 def delete_document(doc_id: str) -> dict[str, str]:
@@ -175,6 +190,7 @@ def delete_document(doc_id: str) -> dict[str, str]:
         return {"status": "missing"}
     if existing["deleted"]:
         delete_doc_chunks(doc_id)
+        delete_connector_index(existing["source"], existing["source_id"])
         return {"status": "already_deleted"}
     now = utcnow()
     with transaction() as conn:
@@ -187,6 +203,7 @@ def delete_document(doc_id: str) -> dict[str, str]:
             (now, doc_id),
         )
     delete_doc_chunks(doc_id)
+    delete_connector_index(existing["source"], existing["source_id"])
     return {"status": "deleted"}
 
 

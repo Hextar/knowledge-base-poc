@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from kb.models import CanonicalDocument, metadata_hash
-from kb.store import get_connector_index, publish_event, upsert_connector_index
+from kb.store import get_connector_index, has_pending_event, publish_event
 
 
 def emit_upsert(doc: CanonicalDocument, payload: dict) -> str | None:
+    if has_pending_event(doc.doc_id):
+        return None
     previous = get_connector_index(doc.source, doc.source_id)
     meta = metadata_hash(doc.metadata_payload())
     if previous is None:
@@ -16,5 +18,4 @@ def emit_upsert(doc: CanonicalDocument, payload: dict) -> str | None:
     else:
         event_type = "update"
     publish_event(doc.doc_id, doc.source, event_type, payload)
-    upsert_connector_index(doc.source, doc.source_id, doc.doc_id, doc.content_hash, meta)
     return event_type

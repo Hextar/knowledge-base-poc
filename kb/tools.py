@@ -20,6 +20,7 @@ from kb.authz import (
 )
 from kb.conflicts import apply_conflicts
 from kb.connectors.employees import (
+    SOURCE as EMPLOYEE_SOURCE,
     format_record,
     get_record,
     load_records,
@@ -202,10 +203,11 @@ def search_knowledge(query: str, limit: int = 5) -> dict[str, Any]:
     return {"results": returned, "discarded": discarded}
 
 
-def _employee_id_from_doc(doc_id: str) -> str | None:
-    if doc_id.startswith("employees:"):
-        return doc_id.split(":", 1)[1]
-    return None
+def _split_doc_id(doc_id: str) -> tuple[str, str]:
+    if ":" not in doc_id:
+        return "", doc_id
+    source, source_id = doc_id.split(":", 1)
+    return source, source_id
 
 
 def _live_employee_document(employee_id: str) -> dict[str, Any] | None:
@@ -289,38 +291,36 @@ def query_records(employee_id: str = "") -> dict[str, Any]:
     return {"records": [record], "discarded": discarded}
 
 
-def get_document_tool(doc_id: str) -> dict[str, Any]:
-    user = current_user()
-    discarded: list[dict[str, Any]] = []
-    employee_id = _employee_id_from_doc(doc_id)
-    if employee_id is not None:
-        if user is None:
-            discarded.append({"doc_id": doc_id, "reason": "permissions"})
-            write_audit("anonymous", "get_document", doc_id, [], discarded)
-            return {"document": None, "discarded": discarded}
-        reason = employee_denial_reason(user, employee_id)
-        if reason or not employee_final_check(user, employee_id):
-            discarded.append({"doc_id": doc_id, "reason": reason or "permissions"})
-            write_audit(user.user_id, "get_document", doc_id, [], discarded)
-            return {"document": None, "discarded": discarded}
-        document = _live_employee_document(employee_id)
-        if document is None:
-            discarded.append({"doc_id": doc_id, "reason": "missing"})
-            write_audit(user.user_id, "get_document", doc_id, [], discarded)
-            return {"document": None, "discarded": discarded}
-        write_audit(user.user_id, "get_document", doc_id, [doc_id], [])
-        return {"document": document, "discarded": []}
+def _deny_document(user_id: str, doc_id: str, reason: str) -> dict[str, Any]:
+    discarded = [{"doc_id": doc_id, "reason": reason}]
+    write_audit(user_id, "get_document", doc_id, [], discarded)
+    return {"document": None, "discarded": discarded}
 
+
+def _get_employee_document(user: User | None, doc_id: str, employee_id: str) -> dict[str, Any]:
+    if user is None:
+        return _deny_document("anonymous", doc_id, "permissions")
+    reason = employee_denial_reason(user, employee_id)
+    if reason or not employee_final_check(user, employee_id):
+        return _deny_document(user.user_id, doc_id, reason or "permissions")
+    document = _live_employee_document(employee_id)
+    if document is None:
+        return _deny_document(user.user_id, doc_id, "missing")
+    write_audit(user.user_id, "get_document", doc_id, [doc_id], [])
+    return {"document": document, "discarded": []}
+
+
+def _get_indexed_document(user: User | None, doc_id: str) -> dict[str, Any]:
     doc = get_document(doc_id)
     if user is None or doc is None:
-        discarded.append({"doc_id": doc_id, "reason": "permissions" if user is None else "missing"})
-        write_audit(user.user_id if user else "anonymous", "get_document", doc_id, [], discarded)
-        return {"document": None, "discarded": discarded}
+        return _deny_document(
+            user.user_id if user else "anonymous",
+            doc_id,
+            "permissions" if user is None else "missing",
+        )
     reason = denial_reason(user, doc)
     if reason or not final_check(user, doc):
-        discarded.append({"doc_id": doc_id, "reason": reason or "permissions"})
-        write_audit(user.user_id, "get_document", doc_id, [], discarded)
-        return {"document": None, "discarded": discarded}
+        return _deny_document(user.user_id, doc_id, reason or "permissions")
     version = get_version(doc_id, int(doc["current_version"]))
     write_audit(user.user_id, "get_document", doc_id, [doc_id], [])
     return {
@@ -334,6 +334,14 @@ def get_document_tool(doc_id: str) -> dict[str, Any]:
         },
         "discarded": [],
     }
+
+
+def get_document_tool(doc_id: str) -> dict[str, Any]:
+    user = current_user()
+    source, source_id = _split_doc_id(doc_id)
+    if source == EMPLOYEE_SOURCE:
+        return _get_employee_document(user, doc_id, source_id)
+    return _get_indexed_document(user, doc_id)
 
 
 def get_document_history(doc_id: str) -> dict[str, Any]:

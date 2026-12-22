@@ -48,9 +48,11 @@ uv run streamlit run app/console/app.py --server.port 8502
 
 The worker polls every 10 seconds and reconciles every minute. In the console, **Esegui riconciliazione** avoids waiting during a demo.
 
-## Demo path
+## Docs
 
-The step-by-step test of the running chat and console is in [`docs/USER_JOURNEY.md`](docs/USER_JOURNEY.md). How repeated LLM answers are scored is in [`eval/EVAL.md`](eval/EVAL.md).
+- [`docs/POC_ASSUMPTIONS.md`](docs/POC_ASSUMPTIONS.md): assumptions that bound this POC against the broader knowledge-base architecture, and what those limits still prove
+- [`docs/USER_JOURNEY.md`](docs/USER_JOURNEY.md): step-by-step test of the running chat and console
+- [`eval/EVAL.md`](eval/EVAL.md): how repeated LLM answers are scored against ground truth
 
 ## Layout
 
@@ -66,5 +68,6 @@ The step-by-step test of the running chat and console is in [`docs/USER_JOURNEY.
 - `agent/hr_assistant.py`: assistant
 - `app/chat/`: employee chat frontend on port 8501
 - `app/console/`: admin source console on port 8502
+- `docs/POC_ASSUMPTIONS.md`: assumptions that limit the POC while still testing the architecture
 - `docs/USER_JOURNEY.md`: manual test of the running chat and console
 - `eval/` and `tests/`: golden set, frozen eval corpus, LLM answer evaluation ([`eval/EVAL.md`](eval/EVAL.md)), and journey checks

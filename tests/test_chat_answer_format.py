@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent.hr_assistant import ask
-from app.chat.format import (
+from agent.format import (
     citation_help,
     compact_source_attribution,
     format_cited_answer,

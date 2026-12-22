@@ -28,6 +28,7 @@ from kb.store import (
 
 
 def _save_original(doc: CanonicalDocument, version: int, raw: str) -> None:
+    # Keep the source text per version so a later rebuild can replay it.
     folder = originals_dir() / doc.doc_id.replace(":", "_")
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"v{version}.txt").write_text(raw, encoding="utf-8")
@@ -82,21 +83,28 @@ def _write_document_row(conn, doc: CanonicalDocument, version: int, meta_hash: s
     )
 
 
-def _write_chunks(doc: CanonicalDocument, version: int, now: str) -> None:
+def _stage_chunks(doc: CanonicalDocument, version: int, now: str) -> None:
+    # Write the new chunks as not-current so search cannot return them yet.
     chunks = chunk_document(doc, version, now)
     vectors = embed_texts([chunk.text for chunk in chunks])
     for chunk, vector in zip(chunks, vectors, strict=True):
         chunk.vector = vector
         chunk.is_current = False
     upsert_chunks(chunks)
+
+
+def _write_chunks(doc: CanonicalDocument, version: int, now: str) -> None:
+    _stage_chunks(doc, version, now)
     mark_current(doc.doc_id, version)
     delete_doc_chunks(doc.doc_id, keep_version=version)
 
 
 def _ensure_current_index(doc: CanonicalDocument, version: int, now: str) -> None:
+    """Repair LanceDB if a previous publish left the current version incomplete."""
     if index_matches_current(doc.doc_id, version):
         return
     if chunks_for_version(doc.doc_id, version):
+        # Chunks exist but are not marked current: flip the flag, then drop older versions.
         mark_current(doc.doc_id, version)
         delete_doc_chunks(doc.doc_id, keep_version=version)
         return
@@ -104,6 +112,12 @@ def _ensure_current_index(doc: CanonicalDocument, version: int, now: str) -> Non
 
 
 def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str, str | int]:
+    """Publish a canonical document into SQLite and LanceDB.
+
+    Same content and metadata: repair the index if needed and return unchanged.
+    Same content, new metadata: keep the version and update permission fields.
+    New content: stage chunks, commit SQLite, then mark the new version current.
+    """
     existing = get_document(doc.doc_id)
     meta_hash = metadata_hash(doc.metadata_payload())
     now = utcnow()
@@ -124,6 +138,7 @@ def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str,
         and existing["content_hash"] == doc.content_hash
         and existing["metadata_hash"] != meta_hash
     ):
+        # Content is unchanged, so keep the version and only refresh filter fields.
         with transaction() as conn:
             _write_document_row(conn, doc, existing["current_version"], meta_hash, now)
             conn.execute(
@@ -162,7 +177,9 @@ def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str,
 
     version = 1 if existing is None else int(existing["current_version"] or 0) + 1
 
+    # Stage the new version first. Search still sees the previous current chunks.
     _save_original(doc, version, raw)
+    _stage_chunks(doc, version, now)
 
     with transaction() as conn:
         conn.execute(
@@ -184,7 +201,9 @@ def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str,
         )
         _write_document_row(conn, doc, version, meta_hash, now)
 
-    _write_chunks(doc, version, now)
+    # SQLite now points at the new version: make those chunks current and drop the rest.
+    mark_current(doc.doc_id, version)
+    delete_doc_chunks(doc.doc_id, keep_version=version)
     _record_published(doc)
     return {"status": "published", "version": version}
 
@@ -200,10 +219,12 @@ def _record_published(doc: CanonicalDocument) -> None:
 
 
 def delete_document(doc_id: str) -> dict[str, str]:
+    """Tombstone the document, then drop its chunks and connector index row."""
     existing = get_document(doc_id)
     if existing is None:
         return {"status": "missing"}
     if existing["deleted"]:
+        # Idempotent: a retry still clears leftover chunks and the connector row.
         delete_doc_chunks(doc_id)
         delete_connector_index(existing["source"], existing["source_id"])
         return {"status": "already_deleted"}
@@ -223,6 +244,7 @@ def delete_document(doc_id: str) -> dict[str, str]:
 
 
 def process_event(event: dict) -> None:
+    """Normalize a queued source event and publish or delete the document."""
     event_type = event["event_type"]
     payload = event["payload"]
     if event_type == "delete":

@@ -94,21 +94,30 @@ def utcnow() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def connect(path: Path | None = None) -> sqlite3.Connection:
+def database_exists(path: Path | None = None) -> bool:
+    return (path or db_path()).is_file()
+
+
+def connect(path: Path | None = None, *, write: bool = False) -> sqlite3.Connection:
+    # Readers fail if the file is missing. Writers create the parent directory.
     db = path or db_path()
-    db.parent.mkdir(parents=True, exist_ok=True)
+    if write:
+        db.parent.mkdir(parents=True, exist_ok=True)
+    elif not db.is_file():
+        raise FileNotFoundError(str(db))
     conn = sqlite3.connect(db, timeout=30)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA busy_timeout = 30000")
-    # DELETE is required: WAL is unsafe on the Docker Desktop bind mount used by compose.
-    conn.execute("PRAGMA journal_mode = DELETE")
+    if write:
+        # DELETE is required: WAL is unsafe on the Docker Desktop bind mount used by compose.
+        conn.execute("PRAGMA journal_mode = DELETE")
     return conn
 
 
 def init_db(path: Path | None = None) -> None:
     originals_dir().mkdir(parents=True, exist_ok=True)
-    with connect(path) as conn:
+    with connect(path, write=True) as conn:
         conn.executescript(SCHEMA)
         for source in ("policies", "faq"):
             conn.execute(
@@ -120,7 +129,7 @@ def init_db(path: Path | None = None) -> None:
 
 @contextmanager
 def transaction(path: Path | None = None) -> Iterator[sqlite3.Connection]:
-    conn = connect(path)
+    conn = connect(path, write=True)
     try:
         yield conn
         conn.commit()
@@ -138,6 +147,8 @@ def row_to_dict(row: sqlite3.Row | None) -> dict[str, Any] | None:
 
 
 def get_document(doc_id: str) -> dict[str, Any] | None:
+    if not database_exists():
+        return None
     with connect() as conn:
         row = conn.execute(
             "SELECT * FROM documents WHERE doc_id = ?", (doc_id,)
@@ -151,6 +162,8 @@ def get_document(doc_id: str) -> dict[str, Any] | None:
 
 
 def list_documents(include_deleted: bool = False) -> list[dict[str, Any]]:
+    if not database_exists():
+        return []
     sql = "SELECT * FROM documents"
     if not include_deleted:
         sql += " WHERE deleted = 0"
@@ -168,6 +181,8 @@ def list_documents(include_deleted: bool = False) -> list[dict[str, Any]]:
 
 
 def get_version(doc_id: str, version: int) -> dict[str, Any] | None:
+    if not database_exists():
+        return None
     with connect() as conn:
         row = conn.execute(
             "SELECT * FROM document_versions WHERE doc_id = ? AND version = ?",
@@ -181,6 +196,8 @@ def get_version(doc_id: str, version: int) -> dict[str, Any] | None:
 
 
 def list_versions(doc_id: str) -> list[dict[str, Any]]:
+    if not database_exists():
+        return []
     with connect() as conn:
         rows = conn.execute(
             """
@@ -217,6 +234,8 @@ def publish_event(
 
 
 def has_pending_event(doc_id: str) -> bool:
+    if not database_exists():
+        return False
     with connect() as conn:
         row = conn.execute(
             """
@@ -230,6 +249,8 @@ def has_pending_event(doc_id: str) -> bool:
 
 
 def pending_events() -> list[dict[str, Any]]:
+    if not database_exists():
+        return []
     with connect() as conn:
         rows = conn.execute(
             """
@@ -248,6 +269,8 @@ def pending_events() -> list[dict[str, Any]]:
 
 
 def list_events(limit: int = 200) -> list[dict[str, Any]]:
+    if not database_exists():
+        return []
     with connect() as conn:
         rows = conn.execute(
             "SELECT * FROM events ORDER BY id DESC LIMIT ?",
@@ -265,6 +288,7 @@ def list_events(limit: int = 200) -> list[dict[str, Any]]:
 def mark_event_processed(event_id: int, error: str | None = None) -> None:
     with transaction() as conn:
         if error:
+            # Keep processed_at empty so the worker retries this event later.
             conn.execute(
                 """
                 UPDATE events
@@ -285,6 +309,14 @@ def mark_event_processed(event_id: int, error: str | None = None) -> None:
 
 
 def source_state(source: str) -> dict[str, Any]:
+    if not database_exists():
+        return {
+            "source": source,
+            "paused": False,
+            "pause_reason": "",
+            "last_poll_at": "",
+            "last_reconcile_at": "",
+        }
     with connect() as conn:
         row = conn.execute(
             "SELECT * FROM source_state WHERE source = ?", (source,)
@@ -353,6 +385,8 @@ def upsert_connector_index(
 
 
 def get_connector_index(source: str, source_id: str) -> dict[str, Any] | None:
+    if not database_exists():
+        return None
     with connect() as conn:
         row = conn.execute(
             """
@@ -365,6 +399,8 @@ def get_connector_index(source: str, source_id: str) -> dict[str, Any] | None:
 
 
 def list_connector_ids(source: str) -> set[str]:
+    if not database_exists():
+        return set()
     with connect() as conn:
         rows = conn.execute(
             "SELECT source_id FROM connector_index WHERE source = ?",
@@ -388,6 +424,8 @@ def write_audit(
     returned: list[str],
     discarded: list[dict[str, Any]],
 ) -> None:
+    if not database_exists():
+        return
     with transaction() as conn:
         conn.execute(
             """
@@ -407,6 +445,8 @@ def write_audit(
 
 
 def list_audit(user_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    if not database_exists():
+        return []
     sql = "SELECT * FROM audit_log"
     params: list[Any] = []
     if user_id:

@@ -16,6 +16,7 @@ def test_console_does_not_write_the_knowledge_base() -> None:
         "lancedb",
         "ingest_once",
         "process_pending",
+        "init_db",
     ]
     for name in forbidden:
         assert name not in source, f"console writes the KB through {name}"

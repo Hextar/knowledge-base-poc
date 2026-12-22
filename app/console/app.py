@@ -11,6 +11,7 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 _root = str(ROOT)
+# Streamlit runs this file as a script, so the project root must be first on sys.path.
 if _root in sys.path:
     sys.path.remove(_root)
 sys.path.insert(0, _root)
@@ -55,10 +56,9 @@ from kb.config import (
     reconcile_request_path,
     users_path,
 )
-from kb.store import init_db, list_events, source_state
+from kb.store import list_events, source_state
 
 os.environ.setdefault("DATA_DIR", str(ROOT / "data"))
-init_db()
 
 st.markdown(
     """
@@ -111,6 +111,7 @@ with tab_fonti:
             )
         col_save, col_delete = st.columns(2)
         if col_save.button("Salva policy", type="primary"):
+            # The worker polls this folder; the console never writes the index.
             (folder / filename).write_text(content, encoding="utf-8")
             st.success(f"Scritto {filename} nella cartella delle policy.")
         if selected != "(nuovo)" and col_delete.button("Cancella policy"):
@@ -179,6 +180,7 @@ with tab_status:
         render_indexed_source_status(name)
     render_employees_status()
     if st.button("Esegui riconciliazione"):
+        # The worker watches this file and reconciles on the next cycle.
         reconcile_request_path().write_text("1", encoding="utf-8")
         st.info("Richiesta di riconciliazione inviata al worker.")
     if st.button("Conferma cancellazione di massa"):

@@ -10,6 +10,7 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 _root = str(ROOT)
+# Streamlit runs this file as a script, so the project root must be first on sys.path.
 if _root in sys.path:
     sys.path.remove(_root)
 sys.path.insert(0, _root)
@@ -219,16 +220,9 @@ from app.chat.preview import load_source_preview
 from app.chat.tools import outline_tool_call, render_tool_outline
 from kb.authz import load_users
 from kb.config import load_env
-from kb.store import init_db
-from kb.worker import ingest_once
 
 load_env(ROOT)
 os.environ.setdefault("DATA_DIR", str(ROOT / "data"))
-
-init_db()
-if not st.session_state.get("kb_bootstrapped"):
-    ingest_once()
-    st.session_state["kb_bootstrapped"] = True
 
 st.markdown(
     """
@@ -269,6 +263,7 @@ with st.container(key="identity-row"):
                     st.rerun()
 
 if st.session_state.get("session_user") != selected:
+    # Changing user starts a new chat: identity is fixed for the session.
     st.session_state["session_user"] = selected
     st.session_state["messages"] = []
     st.session_state.pop("pending_question", None)
@@ -337,6 +332,7 @@ for message_index, message in enumerate(st.session_state["messages"]):
 
 question = st.chat_input("Fai una domanda sulle policy HR")
 if question:
+    # Rerun first so the user message is visible, then ask the assistant.
     st.session_state["messages"].append({"role": "user", "content": question})
     st.session_state["pending_question"] = question
     st.rerun()

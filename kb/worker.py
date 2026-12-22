@@ -9,11 +9,12 @@ from kb.config import (
     RECONCILE_SECONDS,
     confirm_deletes_path,
     reconcile_request_path,
+    restore_request_path,
 )
 from kb.connectors import faq, policies
 from kb.connectors.reconciler import reconcile_all
 from kb.pipeline.publish import process_event
-from kb.store import init_db, mark_event_processed, pending_events
+from kb.store import init_db, mark_event_processed, pending_events, set_source_paused
 
 
 def poll_sources() -> None:
@@ -55,13 +56,19 @@ def run_cycle(last_reconcile: float) -> float:
     """Poll, process events, and reconcile when due or when the console asked."""
     confirm_path = confirm_deletes_path()
     request_path = reconcile_request_path()
+    restore_path = restore_request_path()
     # The console writes these files; the worker is the only process that reads them.
     confirm = confirm_path.exists()
     requested = request_path.exists()
+    restored = restore_path.exists()
+    if restored:
+        # A mass-delete pause skips polling, so restore has to resume the sources first.
+        set_source_paused("policies", False, "")
+        set_source_paused("faq", False, "")
     poll_sources()
     process_pending()
     now = time.time()
-    if requested or confirm or (now - last_reconcile) >= RECONCILE_SECONDS:
+    if requested or confirm or restored or (now - last_reconcile) >= RECONCILE_SECONDS:
         reconcile_all(confirm_mass_delete=confirm)
         process_pending()
         last_reconcile = now
@@ -69,6 +76,8 @@ def run_cycle(last_reconcile: float) -> float:
         confirm_path.unlink(missing_ok=True)
     if requested:
         request_path.unlink(missing_ok=True)
+    if restored:
+        restore_path.unlink(missing_ok=True)
     return last_reconcile
 
 

@@ -18,6 +18,7 @@ COPY tests ./tests
 COPY README.md ./
 COPY .streamlit ./.streamlit
 COPY data ./data
+COPY seed ./seed
 
 RUN uv sync --no-dev
 RUN uv run python -c "from kb.pipeline.embed import embed_texts; embed_texts(['warmup italiano english'])"

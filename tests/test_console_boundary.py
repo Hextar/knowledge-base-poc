@@ -17,6 +17,7 @@ def test_console_does_not_write_the_knowledge_base() -> None:
         "ingest_once",
         "process_pending",
         "init_db",
+        "set_source_paused",
     ]
     for name in forbidden:
         assert name not in source, f"console writes the KB through {name}"

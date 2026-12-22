@@ -46,6 +46,7 @@ st.markdown(
 )
 
 from app.identity import country_label
+from app.console.restore import restore_original_data
 from app.console.status import source_status_label
 from app.console.users_admin import known_groups, save_user_groups, users_table
 from kb.config import (
@@ -59,6 +60,8 @@ from kb.config import (
 from kb.store import list_events, source_state
 
 os.environ.setdefault("DATA_DIR", str(ROOT / "data"))
+os.environ.setdefault("APP_ROOT", str(ROOT))
+restore_nonce = int(st.session_state.get("restore_nonce", 0))
 
 st.markdown(
     """
@@ -94,13 +97,22 @@ with tab_fonti:
         folder = policies_dir()
         folder.mkdir(parents=True, exist_ok=True)
         files = sorted(path.name for path in folder.glob("*.md"))
-        selected = st.selectbox("Documento", options=["(nuovo)"] + files)
+        selected = st.selectbox(
+            "Documento",
+            options=["(nuovo)"] + files,
+            key=f"policy_select_{restore_nonce}",
+        )
         if selected == "(nuovo)":
-            filename = st.text_input("Nome file", value="nuova-policy.md")
+            filename = st.text_input(
+                "Nome file",
+                value="nuova-policy.md",
+                key=f"policy_filename_{restore_nonce}",
+            )
             content = st.text_area(
                 "Markdown",
                 height=320,
                 value="---\nid: nuova-policy\ntitle: Nuova policy\nscope: general\nregion: ALL\ngroups:\n  - employees\n---\n\n# Nuova policy\n",
+                key=f"policy_markdown_new_{restore_nonce}",
             )
         else:
             filename = selected
@@ -108,6 +120,7 @@ with tab_fonti:
                 "Markdown",
                 height=320,
                 value=(folder / selected).read_text(encoding="utf-8"),
+                key=f"policy_markdown_{selected}_{restore_nonce}",
             )
         col_save, col_delete = st.columns(2)
         if col_save.button("Salva policy", type="primary"):
@@ -122,7 +135,12 @@ with tab_fonti:
         render_indexed_source_status("faq")
         path = faq_path()
         raw = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {"faqs": []}
-        edited = st.data_editor(raw.get("faqs") or [], num_rows="dynamic", width="stretch")
+        edited = st.data_editor(
+            raw.get("faqs") or [],
+            num_rows="dynamic",
+            width="stretch",
+            key=f"faq_editor_{restore_nonce}",
+        )
         if st.button("Salva FAQ", type="primary"):
             path.write_text(json.dumps({"faqs": edited}, ensure_ascii=False, indent=2), encoding="utf-8")
             st.success("File FAQ aggiornato.")
@@ -135,6 +153,7 @@ with tab_fonti:
             raw.get("employees") or [],
             num_rows="dynamic",
             width="stretch",
+            key=f"employees_editor_{restore_nonce}",
         )
         st.caption("Lettura in tempo reale: stipendio e ferie residue non passano dall'indice.")
         if st.button("Salva contratti", type="primary"):
@@ -165,7 +184,7 @@ with tab_groups:
                 help="Aggiungi o togli gruppi. Il cambio ha effetto subito.",
             ),
         },
-        key="users_groups_editor",
+        key=f"users_groups_editor_{restore_nonce}",
         width="stretch",
     )
     if st.button("Salva gruppi", type="primary"):
@@ -186,3 +205,16 @@ with tab_status:
     if st.button("Conferma cancellazione di massa"):
         confirm_deletes_path().write_text("1", encoding="utf-8")
         st.warning("Conferma inviata: il worker potrà applicare i tombstone.")
+    st.divider()
+    st.caption(
+        "Riporta policy, FAQ, contratti e gruppi ai dati originali del POC. "
+        "Il worker riallinea la knowledge base al ciclo successivo."
+    )
+    if st.session_state.pop("restore_done", False):
+        st.success("Dati originali ripristinati. Il worker sta riallineando la knowledge base.")
+    confirm_restore = st.checkbox("Confermo il ripristino dei dati originali")
+    if st.button("Ripristina dati originali", disabled=not confirm_restore):
+        restore_original_data()
+        st.session_state["restore_nonce"] = restore_nonce + 1
+        st.session_state["restore_done"] = True
+        st.rerun()

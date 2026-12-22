@@ -25,12 +25,26 @@ def load_env(root: Path | None = None) -> None:
             os.environ[key] = value.strip().strip("'").strip('"')
 
 
+def app_root() -> Path:
+    raw = os.environ.get("APP_ROOT")
+    if not raw:
+        return ROOT
+    path = Path(raw)
+    if not path.is_absolute():
+        path = (ROOT / path).resolve()
+    return path
+
+
 def data_dir() -> Path:
     raw = os.environ.get("DATA_DIR", str(ROOT / "data"))
     path = Path(raw)
     if not path.is_absolute():
         path = (ROOT / path).resolve()
     return path
+
+
+def seed_dir() -> Path:
+    return app_root() / "seed"
 
 
 def sources_dir() -> Path:
@@ -75,6 +89,10 @@ def reconcile_request_path() -> Path:
 
 def confirm_deletes_path() -> Path:
     return data_dir() / "confirm_deletes.request"
+
+
+def restore_request_path() -> Path:
+    return data_dir() / "restore.request"
 
 
 POLL_SECONDS = 10

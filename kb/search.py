@@ -109,41 +109,53 @@ def chunk_to_row(chunk: Chunk) -> dict[str, Any]:
     }
 
 
+def _quote(value: str) -> str:
+    return value.replace("'", "''")
+
+
+def doc_filter(doc_id: str) -> str:
+    return f"doc_id = '{_quote(doc_id)}'"
+
+
+def doc_version_filter(doc_id: str, version: int) -> str:
+    return f"{doc_filter(doc_id)} AND version = {int(version)}"
+
+
+def chunk_ids_filter(chunk_ids: list[str]) -> str:
+    ids = ", ".join(f"'{_quote(chunk_id)}'" for chunk_id in chunk_ids)
+    return f"chunk_id IN ({ids})"
+
+
 def upsert_chunks(chunks: list[Chunk]) -> None:
     if not chunks:
         return
     table = open_table()
-    ids = ", ".join(f"'{chunk.chunk_id}'" for chunk in chunks)
-    table.delete(f"chunk_id IN ({ids})")
+    table.delete(chunk_ids_filter([chunk.chunk_id for chunk in chunks]))
     table.add([chunk_to_row(chunk) for chunk in chunks])
     refresh_index(table)
 
 
 def mark_current(doc_id: str, version: int) -> None:
     table = open_table()
-    table.update(where=f"doc_id = '{doc_id}'", values={"is_current": False})
+    table.update(where=doc_filter(doc_id), values={"is_current": False})
     table.update(
-        where=f"doc_id = '{doc_id}' AND version = {version}",
+        where=doc_version_filter(doc_id, version),
         values={"is_current": True},
     )
 
 
 def update_metadata(doc_id: str, values: dict[str, Any]) -> None:
     table = open_table()
-    table.update(where=f"doc_id = '{doc_id}' AND is_current = true", values=values)
+    table.update(where=f"{doc_filter(doc_id)} AND is_current = true", values=values)
 
 
 def delete_doc_chunks(doc_id: str, keep_version: int | None = None) -> None:
     table = open_table()
     if keep_version is None:
-        table.delete(f"doc_id = '{doc_id}'")
+        table.delete(doc_filter(doc_id))
     else:
-        table.delete(f"doc_id = '{doc_id}' AND version != {keep_version}")
+        table.delete(f"{doc_filter(doc_id)} AND version != {int(keep_version)}")
     refresh_index(table)
-
-
-def _quote(value: str) -> str:
-    return value.replace("'", "''")
 
 
 def prefilter_sql(region: str, groups: list[str], today: str) -> str:
@@ -202,7 +214,7 @@ def current_chunks_for(doc_id: str) -> list[dict[str, Any]]:
     table = open_table()
     if table.count_rows() == 0:
         return []
-    rows = table.search().where(f"doc_id = '{_quote(doc_id)}' AND is_current = true").limit(100).to_list()
+    rows = table.search().where(f"{doc_filter(doc_id)} AND is_current = true").limit(100).to_list()
     return [_clean_row(row) for row in rows]
 
 

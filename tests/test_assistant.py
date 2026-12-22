@@ -85,6 +85,8 @@ def test_prompt_treats_returned_tool_text_as_already_authorized() -> None:
     assert "permissions have already been applied" in SYSTEM_PROMPT
     assert "get_document" in SYSTEM_PROMPT
     assert "discarded" in SYSTEM_PROMPT
+    assert "citation n from the tool results" in SYSTEM_PROMPT
+    assert "Chunks of the same document share that n" in SYSTEM_PROMPT
 
 
 def test_assistant_without_a_model_cites_the_live_contract(

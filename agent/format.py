@@ -25,6 +25,16 @@ ATTRIBUTION = re.compile(
     r"^(?P<prefix>>\s*)?(?:—|-)\s*\*?[^*\n]+?\*?\s*·\s*versione\s+\S+\s*\[(?P<n>\d+)\]\s*$"
 )
 CITATION_LINE = re.compile(r"^(?:>\s*)?\[(\d+)\]\s*$")
+CITATION_MARK = re.compile(r"\[(\d+)\]")
+FOOTNOTE_MARK = re.compile(r"\[\^(\d+)\]")
+FOOTNOTE_DEF = re.compile(r"^\s*\[(?:\^)?\d+\]:\s+\S")
+SUPERSCRIPT_MARK = re.compile(r"\[([¹²³⁴⁵⁶⁷⁸⁹])\]")
+SUPERSCRIPT_BARE = re.compile(r"(?<!\w)([¹²³⁴⁵⁶⁷⁸⁹])(?!\w)")
+SUPERSCRIPT_DIGIT = str.maketrans("¹²³⁴⁵⁶⁷⁸⁹", "123456789")
+FONTI_HEADER = re.compile(
+    r"^\s*(?:\*\*)?fonti(?:\s+utilizzate)?\s*:?\s*(?:\*\*)?\s*$",
+    re.IGNORECASE,
+)
 
 
 def quote_passage(text: str, title: str = "", section: str = "") -> str:
@@ -52,10 +62,25 @@ def format_cited_answer(text: str, citation: dict[str, Any], index: int = 1) -> 
     return f"{lead}\n\n{quote}\n>\n> [{index}]"
 
 
+def normalize_citation_marks(answer: str) -> str:
+    # Treat Markdown footnotes and superscript markers as the same numbered citations.
+    text = FOOTNOTE_MARK.sub(r"[\1]", answer or "")
+    text = SUPERSCRIPT_MARK.sub(
+        lambda match: f"[{match.group(1).translate(SUPERSCRIPT_DIGIT)}]",
+        text,
+    )
+    text = SUPERSCRIPT_BARE.sub(
+        lambda match: f"[{match.group(1).translate(SUPERSCRIPT_DIGIT)}]",
+        text,
+    )
+    lines = [line for line in text.splitlines() if not FOOTNOTE_DEF.match(line)]
+    return "\n".join(lines)
+
+
 def compact_source_attribution(answer: str) -> str:
     # Turn "— Title · versione N [1]" lines into a bare [1] marker.
     lines = []
-    for line in (answer or "").splitlines():
+    for line in normalize_citation_marks(answer).splitlines():
         match = ATTRIBUTION.match(line.strip())
         if match:
             prefix = match.group("prefix") or ""
@@ -63,6 +88,21 @@ def compact_source_attribution(answer: str) -> str:
             continue
         lines.append(line)
     return "\n".join(lines)
+
+
+def strip_source_list(answer: str) -> str:
+    # The chat already shows numbered citations, so drop a trailing Fonti block.
+    lines = compact_source_attribution(answer).splitlines()
+    cut = None
+    for index, line in enumerate(lines):
+        if FONTI_HEADER.match(line.strip()):
+            cut = index
+            break
+    if cut is None:
+        return "\n".join(lines)
+    while cut > 0 and lines[cut - 1].strip() in ("", "---"):
+        cut -= 1
+    return "\n".join(lines[:cut]).rstrip()
 
 
 def strip_echoed_question(answer: str, question: str) -> str:
@@ -111,12 +151,20 @@ def split_cited_display(answer: str) -> tuple[str, str, list[int]]:
     lead: list[str] = []
     quote: list[str] = []
     numbers: list[int] = []
-    for line in compact_source_attribution(answer).splitlines():
+    for line in strip_source_list(answer).splitlines():
         stripped = line.strip()
+        if FONTI_HEADER.match(stripped):
+            break
         citation = CITATION_LINE.match(stripped)
         if citation:
-            numbers.append(int(citation.group(1)))
+            number = int(citation.group(1))
+            if number not in numbers:
+                numbers.append(number)
             continue
+        for match in CITATION_MARK.finditer(stripped):
+            number = int(match.group(1))
+            if number not in numbers:
+                numbers.append(number)
         if stripped.startswith(">"):
             quote.append(re.sub(r"^>\s?", "", stripped))
             continue

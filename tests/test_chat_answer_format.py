@@ -62,6 +62,22 @@ def test_split_cited_display_leaves_a_clickable_marker() -> None:
     assert numbers == [1]
 
 
+def test_split_cited_display_drops_a_duplicate_fonti_list() -> None:
+    lead, quote, numbers = split_cited_display(
+        "Puoi fare 3 giorni di smart working a settimana. [1]\n\n"
+        "> I dipendenti possono lavorare in smart working fino a 3 giorni a settimana.\n"
+        ">\n"
+        "> [1]\n\n"
+        "**Fonti**\n"
+        "1. Policy smart working Italia, v3, 2026-12-21\n"
+        "2. Policy smart working Italia, v3, 2026-12-21"
+    )
+    assert lead.startswith("Puoi fare 3 giorni")
+    assert "Fonti" not in quote
+    assert "Policy smart working Italia" not in quote
+    assert numbers == [1]
+
+
 def test_quoted_extract_does_not_repeat_the_source_title() -> None:
     answer = format_cited_answer(
         "I dipendenti in Italia possono lavorare in smart working fino a 3 giorni a settimana.",

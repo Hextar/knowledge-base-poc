@@ -310,9 +310,15 @@ for message_index, message in enumerate(st.session_state["messages"]):
                         int(source.get("n") or index): source
                         for index, source in enumerate(sources, start=1)
                     }
+                    shown: list[int] = []
                     for number in numbers or list(source_by_number):
+                        if number in shown:
+                            continue
                         source = source_by_number.get(number) or {}
                         doc_id = str(source.get("doc_id") or "")
+                        if not doc_id:
+                            continue
+                        shown.append(number)
                         if st.button(
                             f"[{number}]",
                             key=f"cite-{message_index}-{number}",

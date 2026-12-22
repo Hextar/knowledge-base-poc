@@ -1,4 +1,4 @@
-"""Labels for the chat session identity: country flags and group chips."""
+"""Shared identity labels: country flags and group chips."""
 
 from __future__ import annotations
 

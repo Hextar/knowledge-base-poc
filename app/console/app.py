@@ -44,7 +44,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-from app.chat.identity import country_label
+from app.identity import country_label
 from app.console.status import source_status_label
 from app.console.users_admin import known_groups, save_user_groups, users_table
 from kb.config import (

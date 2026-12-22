@@ -214,7 +214,7 @@ st.markdown(
 from agent.format import format_updated_at, split_cited_display
 from agent.hr_assistant import ask
 from app.chat.avatars import assistant_avatar, avatar_for_user
-from app.chat.identity import identity_option_label
+from app.identity import identity_option_label
 from app.chat.preview import load_source_preview
 from app.chat.tools import outline_tool_call, render_tool_outline
 from kb.authz import load_users

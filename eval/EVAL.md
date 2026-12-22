@@ -45,3 +45,9 @@ Each answer prints a colored `PASSED` or `FAILED` line on stderr, using the same
 `--log` writes the full JSON report to `eval/.output/eval_<timestamp>`. The command exits `0` on pass, `1` if the mean is below the threshold, and `2` if the API key is missing.
 
 Unit tests for scoring live in `tests/test_llm_eval.py` and do not call the model. The full repeated LLM run is a separate command because it is slow and uses the API.
+
+## Passing run
+
+A passing run of `uv run python -m eval.llm_eval --runs 2 --log`. One answer can fail the per-question threshold while the overall mean still passes:
+
+![Terminal showing a passing LLM evaluation run](../docs/screenshots/llm_eval.jpg)

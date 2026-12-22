@@ -16,7 +16,6 @@ from kb.authz import (
     final_check,
     history_denial_reason,
     history_final_check,
-    load_users,
 )
 from kb.conflicts import apply_conflicts
 from kb.connectors.employees import (
@@ -71,6 +70,7 @@ def _citation(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _hydrate_candidate(row: dict[str, Any]) -> dict[str, Any]:
+    # LanceDB rows carry the chunk; permission fields live on the SQLite document.
     record = dict(row)
     doc = get_document(row["doc_id"])
     if doc:
@@ -99,6 +99,7 @@ def _authorize_candidates(
     candidates: list[dict[str, Any]],
     discarded: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
+    # Fail closed: stale versions and failed permission checks never reach ranking.
     visible: list[dict[str, Any]] = []
     for row in candidates:
         record = _hydrate_candidate(row)
@@ -117,6 +118,7 @@ def _authorize_candidates(
 
 
 def _rank_visible(query: str, visible: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    # Lexical overlap first, then drop losing documents, then rank the survivors again.
     visible.sort(key=lambda row: _lexical_score(query, row), reverse=True)
     ranked = apply_conflicts(visible, _today())
     ranked.sort(key=lambda row: _lexical_score(query, row), reverse=True)
@@ -128,6 +130,7 @@ def _drop_superseded(
     discarded: list[dict[str, Any]],
     query: str,
 ) -> list[dict[str, Any]]:
+    # Drop documents a newer policy replaced, and chunks with no query overlap.
     superseded = {
         doc["supersedes"]
         for doc in list_documents()
@@ -145,6 +148,8 @@ def _drop_superseded(
 
 
 def _record_hidden_documents(user: User, discarded: list[dict[str, Any]]) -> None:
+    # Search prefilters by region and groups, so hidden documents never appear as hits.
+    # Record them here so discarded can explain why a source was not used.
     seen_discarded = {(item.get("doc_id"), item.get("reason")) for item in discarded}
     for doc in list_documents():
         reason = denial_reason(user, doc)
@@ -164,6 +169,7 @@ def _present_results(
 ) -> list[dict[str, Any]]:
     returned: list[dict[str, Any]] = []
     for row in rows:
+        # Last gate: a result that fails here is discarded even if ranking kept it.
         if not final_check(user, row):
             discarded.append({"doc_id": row["doc_id"], "reason": "permissions"})
             continue
@@ -180,12 +186,18 @@ def _present_results(
 
 
 def search_knowledge(query: str, limit: int = 5) -> dict[str, Any]:
+    """Hybrid search for the session user.
+
+    Fetch extra candidates, drop stale or unauthorized chunks, resolve conflicts,
+    then return at most `limit` results. Hidden documents are listed in discarded.
+    """
     user = current_user()
     discarded: list[dict[str, Any]] = []
     if user is None:
         write_audit("anonymous", "search_knowledge", query, [], [{"reason": "permissions"}])
         return {"results": [], "discarded": [{"reason": "permissions"}]}
 
+    # Over-fetch so later filters still leave enough authorized chunks.
     candidates = hybrid_search(query, user.region, list(user.groups), _today(), limit=max(limit * 6, 24))
     visible = _authorize_candidates(user, candidates, discarded)
     ranked = _rank_visible(query, visible)
@@ -260,7 +272,10 @@ def _authorized_record(user: User, item: dict[str, Any]) -> dict[str, Any] | Non
 
 
 def query_records(employee_id: str = "") -> dict[str, Any]:
-    """Live-read employee contracts. Empty employee_id means the session user."""
+    """Live-read employee contracts. Empty employee_id means the session user.
+
+    Employees may read only their own contract. HR may pass another employee_id.
+    """
     user = current_user()
     discarded: list[dict[str, Any]] = []
     if user is None:
@@ -345,6 +360,7 @@ def get_document_tool(doc_id: str) -> dict[str, Any]:
 
 
 def get_document_history(doc_id: str) -> dict[str, Any]:
+    """Return version metadata. Expired documents stay visible; deleted ones do not."""
     user = current_user()
     discarded: list[dict[str, Any]] = []
     doc = get_document(doc_id)
@@ -390,8 +406,6 @@ def describe_capabilities() -> dict[str, Any]:
         "user": {
             "user_id": user.user_id,
             "display_name": user.display_name,
-            "region": user.region,
-            "groups": list(user.groups),
         },
         "sources": visible_sources,
         "tools": [
@@ -401,7 +415,6 @@ def describe_capabilities() -> dict[str, Any]:
             "describe_capabilities",
             "query_records",
         ],
-        "known_users": sorted(load_users()),
     }
     write_audit(user.user_id, "describe_capabilities", "", visible_sources, [])
     return payload

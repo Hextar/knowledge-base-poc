@@ -10,7 +10,9 @@ from kb.models import CanonicalDocument, metadata_hash
 from kb.pipeline.chunk import chunk_document
 from kb.pipeline.embed import embed_texts
 from kb.search import (
+    chunks_for_version,
     delete_doc_chunks,
+    index_matches_current,
     mark_current,
     update_metadata,
     upsert_chunks,
@@ -80,6 +82,27 @@ def _write_document_row(conn, doc: CanonicalDocument, version: int, meta_hash: s
     )
 
 
+def _write_chunks(doc: CanonicalDocument, version: int, now: str) -> None:
+    chunks = chunk_document(doc, version, now)
+    vectors = embed_texts([chunk.text for chunk in chunks])
+    for chunk, vector in zip(chunks, vectors, strict=True):
+        chunk.vector = vector
+        chunk.is_current = False
+    upsert_chunks(chunks)
+    mark_current(doc.doc_id, version)
+    delete_doc_chunks(doc.doc_id, keep_version=version)
+
+
+def _ensure_current_index(doc: CanonicalDocument, version: int, now: str) -> None:
+    if index_matches_current(doc.doc_id, version):
+        return
+    if chunks_for_version(doc.doc_id, version):
+        mark_current(doc.doc_id, version)
+        delete_doc_chunks(doc.doc_id, keep_version=version)
+        return
+    _write_chunks(doc, version, now)
+
+
 def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str, str | int]:
     existing = get_document(doc.doc_id)
     meta_hash = metadata_hash(doc.metadata_payload())
@@ -91,6 +114,7 @@ def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str,
         and existing["content_hash"] == doc.content_hash
         and existing["metadata_hash"] == meta_hash
     ):
+        _ensure_current_index(doc, int(existing["current_version"]), now)
         _record_published(doc)
         return {"status": "unchanged", "version": existing["current_version"]}
 
@@ -132,20 +156,12 @@ def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str,
                 "updated_at": now,
             },
         )
+        _ensure_current_index(doc, int(existing["current_version"]), now)
         _record_published(doc)
         return {"status": "metadata", "version": existing["current_version"]}
 
-    version = 1 if existing is None or existing["deleted"] else int(existing["current_version"]) + 1
-    if existing and existing["deleted"]:
-        version = int(existing["current_version"]) + 1 if existing["current_version"] else 1
+    version = 1 if existing is None else int(existing["current_version"] or 0) + 1
 
-    chunks = chunk_document(doc, version, now)
-    vectors = embed_texts([chunk.text for chunk in chunks])
-    for chunk, vector in zip(chunks, vectors, strict=True):
-        chunk.vector = vector
-        chunk.is_current = False
-
-    upsert_chunks(chunks)
     _save_original(doc, version, raw)
 
     with transaction() as conn:
@@ -168,8 +184,7 @@ def publish_document(doc: CanonicalDocument, raw: str, reason: str) -> dict[str,
         )
         _write_document_row(conn, doc, version, meta_hash, now)
 
-    mark_current(doc.doc_id, version)
-    delete_doc_chunks(doc.doc_id, keep_version=version)
+    _write_chunks(doc, version, now)
     _record_published(doc)
     return {"status": "published", "version": version}
 

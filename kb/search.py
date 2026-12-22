@@ -218,6 +218,19 @@ def current_chunks_for(doc_id: str) -> list[dict[str, Any]]:
     return [_clean_row(row) for row in rows]
 
 
+def chunks_for_version(doc_id: str, version: int) -> list[dict[str, Any]]:
+    table = open_table()
+    if table.count_rows() == 0:
+        return []
+    rows = table.search().where(doc_version_filter(doc_id, version)).limit(100).to_list()
+    return [_clean_row(row) for row in rows]
+
+
+def index_matches_current(doc_id: str, version: int) -> bool:
+    chunks = current_chunks_for(doc_id)
+    return bool(chunks) and all(int(chunk["version"]) == int(version) for chunk in chunks)
+
+
 def belongs_to_current_version(row: dict[str, Any]) -> bool:
     doc = get_document(row["doc_id"])
     if doc is None or doc["deleted"]:

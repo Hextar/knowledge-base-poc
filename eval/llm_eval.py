@@ -14,6 +14,7 @@ from typing import Any
 
 from eval.answers import normalize_answer
 from eval.similarity import answer_similarity
+from kb.config import load_env
 
 ROOT = Path(__file__).resolve().parent.parent
 GOLDEN = Path(__file__).resolve().parent / "golden_set.json"
@@ -246,17 +247,7 @@ def use_eval_data() -> Path:
 
 
 def _load_env() -> None:
-    os.environ.setdefault("APP_ROOT", str(ROOT))
-    env_file = ROOT / ".env"
-    if env_file.exists():
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#") or "=" not in stripped:
-                continue
-            key, value = stripped.split("=", 1)
-            key = key.strip()
-            if key and key not in os.environ:
-                os.environ[key] = value.strip().strip("'").strip('"')
+    load_env(ROOT)
     use_eval_data()
 
 

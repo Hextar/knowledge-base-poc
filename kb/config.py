@@ -8,6 +8,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def load_env(root: Path | None = None) -> None:
+    base = root or ROOT
+    os.environ.setdefault("APP_ROOT", str(base))
+    env_file = base / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#") or "=" not in stripped:
+            continue
+        key, value = stripped.split("=", 1)
+        key = key.strip()
+        if key and key not in os.environ:
+            os.environ[key] = value.strip().strip("'").strip('"')
+
+
 def data_dir() -> Path:
     raw = os.environ.get("DATA_DIR", str(ROOT / "data"))
     path = Path(raw)

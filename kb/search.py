@@ -181,23 +181,15 @@ def hybrid_search(
         return []
     vector = embed_query(query)
     where = prefilter_sql(region, groups, today)
-    try:
-        rows = (
-            table.search(query_type="hybrid", vector_column_name="vector", fts_columns="text")
-            .vector(vector)
-            .text(query)
-            .where(where, prefilter=True)
-            .rerank(RRFReranker())
-            .limit(limit)
-            .to_list()
-        )
-    except Exception:
-        rows = (
-            table.search(vector)
-            .where(where, prefilter=True)
-            .limit(limit)
-            .to_list()
-        )
+    rows = (
+        table.search(query_type="hybrid", vector_column_name="vector", fts_columns="text")
+        .vector(vector)
+        .text(query)
+        .where(where, prefilter=True)
+        .rerank(RRFReranker())
+        .limit(limit)
+        .to_list()
+    )
     return [_clean_row(row) for row in rows]
 
 
